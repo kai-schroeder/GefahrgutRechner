@@ -1,0 +1,35 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace GefahrgutRechner.Models
+{
+    public class DangerousGood
+    {
+        public int Id { get; set; }
+
+        public string UNNumber { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        //public string? ShippingName { get; set; }
+
+        public string? HazardClass { get; set; }
+
+        public string? ClassificationCode { get; set; }
+
+        public string? PackingGroup { get; set; }
+
+        public int? TransportCategory { get; set; }
+
+        public decimal? AdrLimit { get; set; }
+
+        public string? QuantityUnit { get; set; }
+
+        public decimal? CalculationFactor { get; set; }
+
+        //public string? PhysicalState { get; set; }
+
+        public string AdrVersion { get; set; } = "2025";
+    }
+}
