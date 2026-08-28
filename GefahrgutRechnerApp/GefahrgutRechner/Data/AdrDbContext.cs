@@ -17,8 +17,23 @@ namespace GefahrgutRechner.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.ApplyConfigurationsFromAssembly(
-                typeof(AdrDbContext).Assembly);
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<DangerousGood>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.UnNumber)
+                    .IsRequired()
+                    .HasMaxLength(4);
+
+                entity.Property(x => x.Name)
+                    .IsRequired()
+                    .HasMaxLength(500);
+
+                entity.HasIndex(x => x.UnNumber);
+                entity.HasIndex(x => x.Name);
+            });
         }
     }
 }

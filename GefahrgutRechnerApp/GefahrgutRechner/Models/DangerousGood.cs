@@ -8,7 +8,7 @@ namespace GefahrgutRechner.Models
     {
         public int Id { get; set; }
 
-        public string UNNumber { get; set; } = string.Empty;
+        public string UnNumber { get; set; } = string.Empty;
 
         public string Name { get; set; } = string.Empty;
 
