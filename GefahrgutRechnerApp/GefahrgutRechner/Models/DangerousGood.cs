@@ -10,9 +10,11 @@ namespace GefahrgutRechner.Models
 
         public string UnNumber { get; set; } = string.Empty;
 
+        public int SequenceNumber { get; set; }
+
         public string Name { get; set; } = string.Empty;
 
-        //public string? ShippingName { get; set; }
+        public string? Specification { get; set; }
 
         public string? HazardClass { get; set; }
 
@@ -22,9 +24,9 @@ namespace GefahrgutRechner.Models
 
         public int? TransportCategory { get; set; }
 
-        public decimal? AdrLimit { get; set; }
+        //public decimal? AdrLimit { get; set; }
 
-        public string? QuantityUnit { get; set; }
+        //public string? QuantityUnit { get; set; }
 
         public decimal? CalculationFactor { get; set; }
 

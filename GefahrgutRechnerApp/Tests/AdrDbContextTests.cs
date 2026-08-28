@@ -29,12 +29,15 @@ namespace Tests
             context.DangerousGoods.Add(new DangerousGood
             {
                 UnNumber = "1090",
+                SequenceNumber = 2,
                 Name = "ACETON",
+                Specification = "entzündbar",
                 HazardClass = "3",
+                ClassificationCode = "F1",
                 PackingGroup = "II",
                 TransportCategory = 2,
-                AdrLimit = 333,
-                QuantityUnit = "L",
+                //AdrLimit = 333,
+                //QuantityUnit = "L",
                 CalculationFactor = 3,
                 AdrVersion = "2025"
             });

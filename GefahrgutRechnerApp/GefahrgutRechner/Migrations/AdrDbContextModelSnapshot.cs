@@ -22,20 +22,20 @@ namespace GefahrgutRechner.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<decimal?>("AdrLimit")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("AdrVersion")
                         .IsRequired()
+                        .HasMaxLength(10)
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("CalculationFactor")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ClassificationCode")
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("HazardClass")
+                        .HasMaxLength(20)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -44,9 +44,14 @@ namespace GefahrgutRechner.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PackingGroup")
+                        .HasMaxLength(10)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("QuantityUnit")
+                    b.Property<int>("SequenceNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Specification")
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("TransportCategory")
@@ -62,6 +67,8 @@ namespace GefahrgutRechner.Migrations
                     b.HasIndex("Name");
 
                     b.HasIndex("UnNumber");
+
+                    b.HasIndex("UnNumber", "SequenceNumber");
 
                     b.ToTable("DangerousGoods");
                 });

@@ -1,8 +1,5 @@
 ﻿using GefahrgutRechner.Models;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GefahrgutRechner.Data
 {
@@ -31,8 +28,29 @@ namespace GefahrgutRechner.Data
                     .IsRequired()
                     .HasMaxLength(500);
 
+                entity.Property(x => x.Specification)
+                    .HasMaxLength(500);
+
+                entity.Property(x => x.HazardClass)
+                    .HasMaxLength(20);
+
+                entity.Property(x => x.ClassificationCode)
+                    .HasMaxLength(50);
+
+                entity.Property(x => x.PackingGroup)
+                    .HasMaxLength(10);
+
+                entity.Property(x => x.AdrVersion)
+                    .IsRequired()
+                    .HasMaxLength(10);
+
                 entity.HasIndex(x => x.UnNumber);
                 entity.HasIndex(x => x.Name);
+                entity.HasIndex(x => new
+                {
+                    x.UnNumber,
+                    x.SequenceNumber
+                });
             });
         }
     }
