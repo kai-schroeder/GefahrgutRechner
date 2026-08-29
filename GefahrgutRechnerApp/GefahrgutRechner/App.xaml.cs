@@ -24,9 +24,7 @@ namespace GefahrgutRechner
                 options.UseSqlite("Data Source=gefahrgut.db"));
 
             services.AddScoped<DangerousGoodsService>();
-
             services.AddScoped<MainWindowViewModel>();
-
             services.AddSingleton<MainWindow>();
 
 
