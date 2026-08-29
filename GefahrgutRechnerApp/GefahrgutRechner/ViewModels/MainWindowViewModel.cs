@@ -1,0 +1,101 @@
+﻿using GefahrgutRechner.Commands;
+using GefahrgutRechner.Models;
+using GefahrgutRechner.Services;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+
+namespace GefahrgutRechner.ViewModels;
+
+public class MainWindowViewModel : INotifyPropertyChanged
+{
+    private readonly DangerousGoodsService _dangerousGoodsService;
+
+    private string _searchText = string.Empty;
+    private DangerousGood? _selectedDangerousGood;
+
+    public ObservableCollection<DangerousGood> SearchResults { get; } = [];
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText == value)
+                return;
+
+            _searchText = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public DangerousGood? SelectedDangerousGood
+    {
+        get => _selectedDangerousGood;
+        set
+        {
+            if (_selectedDangerousGood == value)
+                return;
+
+            _selectedDangerousGood = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public ICommand SearchCommand { get; }
+
+    public MainWindowViewModel(
+        DangerousGoodsService dangerousGoodsService)
+    {
+        _dangerousGoodsService = dangerousGoodsService;
+
+        SearchCommand = new AsyncRelayCommand(SearchAsync);
+    }
+
+    private async Task SearchAsync()
+    {
+        SearchResults.Clear();
+
+        if (string.IsNullOrWhiteSpace(SearchText))
+            return;
+
+        List<DangerousGood> results;
+
+        if (IsUnNumber(SearchText))
+        {
+            results = await _dangerousGoodsService
+                .SearchByUnNumberAsync(SearchText);
+        }
+        else
+        {
+            results = await _dangerousGoodsService
+                .SearchByNameAsync(SearchText);
+        }
+
+        foreach (var result in results)
+        {
+            SearchResults.Add(result);
+        }
+    }
+
+    private static bool IsUnNumber(string value)
+    {
+        var normalized = value
+            .Trim()
+            .Replace("UN", "", StringComparison.OrdinalIgnoreCase)
+            .Trim();
+
+        return int.TryParse(normalized, out _);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected virtual void OnPropertyChanged(
+        [CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName));
+    }
+}
