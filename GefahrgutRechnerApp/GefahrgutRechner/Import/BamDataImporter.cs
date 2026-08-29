@@ -42,8 +42,7 @@ public class BamDataImporter
 
         foreach (var record in records)
         {
-            if (string.IsNullOrWhiteSpace(record.UnNumber) ||
-                string.IsNullOrWhiteSpace(record.Name))
+            if (string.IsNullOrWhiteSpace(record.UnNumber))
             {
                 continue;
             }
@@ -52,7 +51,7 @@ public class BamDataImporter
             {
                 UnNumber = record.UnNumber.Trim(),
                 SequenceNumber = record.SequenceNumber,
-                Name = record.Name.Trim(),
+                Name = string.IsNullOrWhiteSpace(record.Name) ? null : record.Name.Trim(),
                 Specification = record.Specification?.Trim(),
                 HazardClass = record.HazardClass?.Trim(),
                 ClassificationCode =

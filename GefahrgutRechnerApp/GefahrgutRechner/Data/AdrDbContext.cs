@@ -25,7 +25,6 @@ namespace GefahrgutRechner.Data
                     .HasMaxLength(4);
 
                 entity.Property(x => x.Name)
-                    .IsRequired()
                     .HasMaxLength(500);
 
                 entity.Property(x => x.Specification)

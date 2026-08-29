@@ -432,4 +432,4 @@ FodyWeavers.xsd
 *.db
 *.db-shm
 *.db-wal
-GefahrgutRechner.Tests/TestData/*.zip
+Tests/TestData/*.zip

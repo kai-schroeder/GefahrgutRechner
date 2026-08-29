@@ -12,7 +12,7 @@ namespace GefahrgutRechner.Models
 
         public int SequenceNumber { get; set; }
 
-        public string Name { get; set; } = string.Empty;
+        public string? Name { get; set; } = string.Empty;
 
         public string? Specification { get; set; }
 

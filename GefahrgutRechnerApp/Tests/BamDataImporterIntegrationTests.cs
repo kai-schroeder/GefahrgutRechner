@@ -67,28 +67,41 @@ public class BamDataImporterIntegrationTests
 
             Assert.Equal(3374, databaseCount);
 
-            var acetone = await context.DangerousGoods.SingleAsync(x =>
-                x.UnNumber == "1090");
+            // UN 1090 - ACETON
+            var acetone = await context.DangerousGoods
+                .SingleAsync(x => x.UnNumber == "1090");
 
             Assert.Equal("ACETON", acetone.Name);
+            Assert.Equal("3", acetone.HazardClass);
+            Assert.Equal("F1", acetone.ClassificationCode);
+            Assert.Equal("II", acetone.PackingGroup);
             Assert.Equal(2, acetone.TransportCategory);
             Assert.Equal(3m, acetone.CalculationFactor);
 
-            var paints = await context.DangerousGoods.Where(x => x.UnNumber == "1263").ToListAsync();
+            // UN 1263 - verschiedene Varianten
+            var paints = await context.DangerousGoods
+                .Where(x => x.UnNumber == "1263")
+                .ToListAsync();
 
             Assert.True(paints.Count > 1);
 
             Assert.Contains(
                 paints,
-                x => x.CalculationFactor == 50m);
+                x => x.PackingGroup == "I"
+                     && x.TransportCategory == 1
+                     && x.CalculationFactor == 50m);
 
             Assert.Contains(
                 paints,
-                x => x.CalculationFactor == 3m);
+                x => x.PackingGroup == "II"
+                     && x.TransportCategory == 2
+                     && x.CalculationFactor == 3m);
 
             Assert.Contains(
                 paints,
-                x => x.CalculationFactor == 1m);
+                x => x.PackingGroup == "III"
+                     && x.TransportCategory == 3
+                     && x.CalculationFactor == 1m);
         }
         finally
         {

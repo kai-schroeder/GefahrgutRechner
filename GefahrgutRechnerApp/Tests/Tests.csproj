@@ -8,16 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="BamDataImporterIntegrationTests.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="BamDataImporterIntegrationTests.cs">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -26,6 +16,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\GefahrgutRechner\GefahrgutRechner.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="TestData\dgg-daten-adr-un.zip">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <ItemGroup>
