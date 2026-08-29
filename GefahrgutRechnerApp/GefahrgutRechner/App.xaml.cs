@@ -1,4 +1,5 @@
 ﻿using GefahrgutRechner.Data;
+using GefahrgutRechner.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
@@ -21,10 +22,14 @@ namespace GefahrgutRechner
             services.AddDbContext<AdrDbContext>(options =>
                 options.UseSqlite("Data Source=gefahrgut.db"));
 
+            services.AddScoped<DangerousGoodsService>();
+
             services.AddSingleton<MainWindow>();
 
             ServiceProvider = services.BuildServiceProvider();
         }
+
+
 
         protected override void OnStartup(StartupEventArgs e)
         {

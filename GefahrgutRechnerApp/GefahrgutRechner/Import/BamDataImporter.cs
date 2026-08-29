@@ -1,5 +1,8 @@
-﻿using GefahrgutRechner.Data;
+﻿using CsvHelper;
+using CsvHelper.Configuration;
+using GefahrgutRechner.Data;
 using GefahrgutRechner.Models;
+using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -15,6 +18,16 @@ public class BamDataImporter
         _dbContext = dbContext;
     }
 
+    public async Task EnsureBamDataImportedAsync(string filePath)
+    {
+        if (await _dbContext.DangerousGoods.AnyAsync())
+        {
+            return;
+        }
+
+        await ImportAsync(filePath);
+    }
+
     public async Task<int> ImportAsync(string filePath)
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -23,47 +36,45 @@ public class BamDataImporter
 
         using var reader = new StreamReader(filePath, encoding);
 
+        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        {
+            Delimiter = "\t",
+            HeaderValidated = null,
+            MissingFieldFound = null,
+            BadDataFound = null
+        };
+
+        using var csv = new CsvReader(reader, config);
+
+        var records = csv.GetRecords<BamAdrRecord>();
+
         var dangerousGoods = new List<DangerousGood>();
 
-        var headerLine = await reader.ReadLineAsync();
-
-        if (string.IsNullOrWhiteSpace(headerLine))
+        foreach (var record in records)
         {
-            return 0;
-        }
-
-        var headerColumns = headerLine.Split('\t');
-        var headerIndex = CreateHeaderIndex(headerColumns);
-
-        while (!reader.EndOfStream)
-        {
-            var line = await reader.ReadLineAsync();
-
-            if (string.IsNullOrWhiteSpace(line))
-            {
-                continue;
-            }
-
-            var columns = line.Split('\t');
-
-            var unNumber = GetColumnValue(columns, headerIndex, "S_UNNR");
-
-            if (string.IsNullOrWhiteSpace(unNumber))
+            if (string.IsNullOrWhiteSpace(record.UnNumber))
             {
                 continue;
             }
 
             var dangerousGood = new DangerousGood
             {
-                UnNumber = unNumber,
-                SequenceNumber = ParseSequenceNumber(GetColumnValue(columns, headerIndex, "N_LFDNR")),
-                Name = GetColumnValue(columns, headerIndex, "S_NAME"),
-                Specification = GetColumnValue(columns, headerIndex, "S_SPEZIFIKATION"),
-                HazardClass = GetColumnValue(columns, headerIndex, "S_KLASSE"),
-                ClassificationCode = GetColumnValue(columns, headerIndex, "S_KLASSIFIZIERUNGSCODE"),
-                PackingGroup = GetColumnValue(columns, headerIndex, "S_VP_GRUPPE"),
-                TransportCategory = ParseTransportCategory(GetColumnValue(columns, headerIndex, "S_BEFOERDERUNGSKATEGORIE")),
-                CalculationFactor = ParseCalculationFactor(GetColumnValue(columns, headerIndex, "N_MULTIPLIKATOR")),
+                UnNumber = record.UnNumber.Trim(),
+                SequenceNumber = record.SequenceNumber,
+                Name = string.IsNullOrWhiteSpace(record.Name) ? null : record.Name.Trim(),
+                Specification = record.Specification?.Trim(),
+                HazardClass = record.HazardClass?.Trim(),
+                ClassificationCode =
+                    record.ClassificationCode?.Trim(),
+                PackingGroup = record.PackingGroup?.Trim(),
+
+                TransportCategory =
+                    ParseTransportCategory(
+                        record.TransportCategory),
+
+                CalculationFactor =
+                    record.CalculationFactor,
+
                 AdrVersion = "2025"
             };
 
@@ -85,69 +96,5 @@ public class BamDataImporter
         }
 
         return null;
-    }
-
-    private static int ParseSequenceNumber(string? value)
-    {
-        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sequenceNumber))
-        {
-            return sequenceNumber;
-        }
-
-        return 0;
-    }
-
-    private static decimal? ParseCalculationFactor(string? value)
-    {
-        if (decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var factor))
-        {
-            return factor;
-        }
-
-        return null;
-    }
-
-    private static string? GetColumnValue(
-        string[] columns,
-        Dictionary<string, int> headerIndex,
-        string columnName)
-    {
-        if (!headerIndex.TryGetValue(columnName, out var index))
-        {
-            return null;
-        }
-
-        return GetColumnValue(columns, index);
-    }
-
-    private static string? GetColumnValue(string[] columns, int index)
-    {
-        if (index >= columns.Length)
-        {
-            return null;
-        }
-
-        var value = columns[index].Trim();
-
-        return string.IsNullOrWhiteSpace(value)
-            ? null
-            : value;
-    }
-
-    private static Dictionary<string, int> CreateHeaderIndex(string[] headerColumns)
-    {
-        var headerIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        for (var i = 0; i < headerColumns.Length; i++)
-        {
-            var header = headerColumns[i].Trim();
-
-            if (!string.IsNullOrWhiteSpace(header) && !headerIndex.ContainsKey(header))
-            {
-                headerIndex[header] = i;
-            }
-        }
-
-        return headerIndex;
     }
 }
