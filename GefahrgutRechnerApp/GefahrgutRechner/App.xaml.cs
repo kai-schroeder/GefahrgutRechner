@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
 using System.Data;
+using System.IO;
 using System.Windows;
 
 namespace GefahrgutRechner
@@ -43,9 +44,21 @@ namespace GefahrgutRechner
 
 
 
-        protected override void OnStartup(StartupEventArgs e)
+        protected override async void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            using var scope = ServiceProvider.CreateScope();
+
+            var initializer = scope.ServiceProvider
+                .GetRequiredService<BamDatabaseInitializer>();
+
+            var bamFilePath = Path.Combine(
+                AppContext.BaseDirectory,
+                "DataImport",
+                "ADR25_csv.txt");
+
+            await initializer.InitializeAsync(bamFilePath);
 
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
             mainWindow.Show();
