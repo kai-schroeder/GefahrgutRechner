@@ -1,6 +1,9 @@
 ﻿using GefahrgutRechner.Data;
+using GefahrgutRechner.Import;
 using GefahrgutRechner.Services;
+
 using GefahrgutRechner.ViewModels;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
@@ -23,8 +26,14 @@ namespace GefahrgutRechner
             services.AddDbContext<AdrDbContext>(options =>
                 options.UseSqlite("Data Source=gefahrgut.db"));
 
+            services.AddScoped<BamDataImporter>();
+
+            services.AddScoped<BamDatabaseInitializer>();
+
             services.AddScoped<DangerousGoodsService>();
+
             services.AddScoped<MainWindowViewModel>();
+
             services.AddSingleton<MainWindow>();
 
 

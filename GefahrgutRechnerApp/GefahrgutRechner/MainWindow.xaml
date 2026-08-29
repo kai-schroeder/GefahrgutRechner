@@ -1,12 +1,77 @@
 ﻿<Window x:Class="GefahrgutRechner.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:GefahrgutRechner"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="GefahrgutRechner"
+        Height="600"
+        Width="1000">
+
+    <Grid Margin="20">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+
+            <TextBlock Text="Gefahrgut suchen"
+                       FontSize="24"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,15"/>
+
+            <DockPanel>
+
+                <Button Content="Suchen"
+                        Command="{Binding SearchCommand}"
+                        Width="100"
+                        Margin="10,0,0,0"
+                        DockPanel.Dock="Right"/>
+
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Height="32"
+                         VerticalContentAlignment="Center"/>
+
+            </DockPanel>
+
+        </StackPanel>
+
+        <DataGrid Grid.Row="2"
+                  ItemsSource="{Binding SearchResults}"
+                  SelectedItem="{Binding SelectedDangerousGood}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single">
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="UN"
+                                    Binding="{Binding UnNumber}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="Bezeichnung"
+                                    Binding="{Binding Name}"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="Klasse"
+                                    Binding="{Binding HazardClass}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="VG"
+                                    Binding="{Binding PackingGroup}"
+                                    Width="70"/>
+
+                <DataGridTextColumn Header="Kategorie"
+                                    Binding="{Binding TransportCategory}"
+                                    Width="90"/>
+
+                <DataGridTextColumn Header="Faktor"
+                                    Binding="{Binding CalculationFactor}"
+                                    Width="80"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
 
     </Grid>
 </Window>

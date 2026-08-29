@@ -433,3 +433,4 @@ FodyWeavers.xsd
 *.db-shm
 *.db-wal
 **/Tests/TestData/*.zip
+**/Tests/TestData/*.txt
