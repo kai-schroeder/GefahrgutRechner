@@ -164,18 +164,28 @@
 
         <!-- Summe -->
         <StackPanel Grid.Row="7"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right"
-                    Margin="0,15,0,0">
+            HorizontalAlignment="Right"
+            Margin="0,15,0,0">
 
-            <TextBlock Text="Gesamtpunkte:"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       Margin="0,0,10,0"/>
+            <ItemsControl ItemsSource="{Binding CategorySummaries}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock>
+                <Run Text="Kategorie "/>
+                <Run Text="{Binding TransportCategory}"/>
+                <Run Text=": "/>
+                <Run Text="{Binding Points}"/>
+                <Run Text=" Punkte"/>
+                        </TextBlock>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Separator Margin="0,5"/>
 
-            <TextBlock Text="{Binding TotalPoints}"
-                       FontSize="18"
-                       FontWeight="Bold"/>
+            <TextBlock Text="{Binding TotalPoints,
+                              StringFormat=Gesamt: {0} Punkte}"
+               FontSize="18"
+               FontWeight="Bold"/>
 
         </StackPanel>
 

@@ -11,7 +11,6 @@ namespace GefahrgutRechner.ViewModels;
 public class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly DangerousGoodsService _dangerousGoodsService;
-
     private string _searchText = string.Empty;
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
@@ -155,7 +154,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         };
 
         CargoItems.Add(item);
-
+        OnPropertyChanged(nameof(CategorySummaries));
         OnPropertyChanged(nameof(TotalPoints));
 
         PackageCount = 1;
@@ -163,4 +162,36 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         return Task.CompletedTask;
     }
+
+    public decimal Category1Points =>
+    CargoItems
+        .Where(x => x.DangerousGood.TransportCategory == 1)
+        .Sum(x => x.Points);
+
+    public decimal Category2Points =>
+        CargoItems
+            .Where(x => x.DangerousGood.TransportCategory == 2)
+            .Sum(x => x.Points);
+
+    public decimal Category3Points =>
+        CargoItems
+            .Where(x => x.DangerousGood.TransportCategory == 3)
+            .Sum(x => x.Points);
+
+    public decimal Category4Points =>
+        CargoItems
+            .Where(x => x.DangerousGood.TransportCategory == 4)
+            .Sum(x => x.Points);
+
+    public IEnumerable<CategorySummary> CategorySummaries =>
+    CargoItems
+        .GroupBy(x => x.DangerousGood.TransportCategory)
+        .Where(g => g.Key.HasValue)
+        .OrderBy(g => g.Key)
+        .Select(g => new CategorySummary
+        {
+            TransportCategory = g.Key!.Value,
+            Points = g.Sum(x => x.Points)
+        });
+
 }
