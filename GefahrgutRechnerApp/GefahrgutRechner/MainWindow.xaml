@@ -2,17 +2,23 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="GefahrgutRechner"
-        Height="600"
-        Width="1000">
+        Height="750"
+        Width="1100">
 
     <Grid Margin="20">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
+            <RowDefinition Height="220"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="20"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
+        <!-- Suche -->
         <StackPanel Grid.Row="0">
 
             <TextBlock Text="Gefahrgut suchen"
@@ -36,6 +42,7 @@
 
         </StackPanel>
 
+        <!-- Suchergebnisse -->
         <DataGrid Grid.Row="2"
                   ItemsSource="{Binding SearchResults}"
                   SelectedItem="{Binding SelectedDangerousGood}"
@@ -72,6 +79,105 @@
             </DataGrid.Columns>
 
         </DataGrid>
+
+        <!-- Eingabe -->
+        <Grid Grid.Row="4">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="120"/>
+                <ColumnDefinition Width="30"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="120"/>
+                <ColumnDefinition Width="30"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="Anzahl Verpackungen:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0"/>
+
+            <TextBox Grid.Column="1"
+                     Text="{Binding PackageCount, UpdateSourceTrigger=PropertyChanged}"
+                     VerticalContentAlignment="Center"/>
+
+            <TextBlock Grid.Column="3"
+                       Text="Menge je Verpackung:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,10,0"/>
+
+            <TextBox Grid.Column="4"
+                     Text="{Binding QuantityPerPackage, UpdateSourceTrigger=PropertyChanged}"
+                     VerticalContentAlignment="Center"/>
+
+            <Button Grid.Column="6"
+                    Content="Zur Ladung hinzufügen"
+                    Command="{Binding AddCargoItemCommand}"
+                    Padding="15,5"/>
+
+        </Grid>
+
+        <!-- Ladung -->
+        <DataGrid Grid.Row="6"
+                  ItemsSource="{Binding CargoItems}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True">
+
+            <DataGrid.Columns>
+
+                <DataGridTextColumn Header="UN"
+                                    Binding="{Binding DangerousGood.UnNumber}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="Bezeichnung"
+                                    Binding="{Binding DangerousGood.Name}"
+                                    Width="*"/>
+
+                <DataGridTextColumn Header="Kategorie"
+                                    Binding="{Binding DangerousGood.TransportCategory}"
+                                    Width="90"/>
+
+                <DataGridTextColumn Header="Anzahl"
+                                    Binding="{Binding PackageCount}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="Menge je Verpackung"
+                                    Binding="{Binding QuantityPerPackage}"
+                                    Width="140"/>
+
+                <DataGridTextColumn Header="Gesamtmenge"
+                                    Binding="{Binding TotalQuantity}"
+                                    Width="110"/>
+
+                <DataGridTextColumn Header="Faktor"
+                                    Binding="{Binding DangerousGood.CalculationFactor}"
+                                    Width="80"/>
+
+                <DataGridTextColumn Header="Punkte"
+                                    Binding="{Binding Points}"
+                                    Width="100"/>
+
+            </DataGrid.Columns>
+
+        </DataGrid>
+
+        <!-- Summe -->
+        <StackPanel Grid.Row="7"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,15,0,0">
+
+            <TextBlock Text="Gesamtpunkte:"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       Margin="0,0,10,0"/>
+
+            <TextBlock Text="{Binding TotalPoints}"
+                       FontSize="18"
+                       FontWeight="Bold"/>
+
+        </StackPanel>
 
     </Grid>
 </Window>
