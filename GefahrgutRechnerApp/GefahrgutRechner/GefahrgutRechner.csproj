@@ -33,4 +33,10 @@
     </PackageReference>
   </ItemGroup>
 
+    <ItemGroup>
+	    <Content Include="DataImport\ADR25_csv.txt">		        
+		    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	    </Content>
+    </ItemGroup>
+
 </Project>

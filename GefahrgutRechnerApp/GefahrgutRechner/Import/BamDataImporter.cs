@@ -18,6 +18,8 @@ public class BamDataImporter
         _dbContext = dbContext;
     }
 
+
+
     public async Task EnsureBamDataImportedAsync(string filePath)
     {
         if (await _dbContext.DangerousGoods.AnyAsync())
@@ -30,6 +32,13 @@ public class BamDataImporter
 
     public async Task<int> ImportAsync(string filePath)
     {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException(
+                "BAM-Datendatei wurde nicht gefunden.",
+                filePath);
+        }
+
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
         var encoding = Encoding.GetEncoding(1252);

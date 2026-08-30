@@ -58,6 +58,14 @@ namespace GefahrgutRechner
                 "DataImport",
                 "ADR25_csv.txt");
 
+            if (!File.Exists(bamFilePath))
+            {
+                MessageBox.Show("Die BAM-ADR-Datendatei wurde nicht gefunden.", "Datei fehlt", MessageBoxButton.OK, MessageBoxImage.Error);
+                
+                Shutdown();
+                return; 
+            }
+
             await initializer.InitializeAsync(bamFilePath);
 
             var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
