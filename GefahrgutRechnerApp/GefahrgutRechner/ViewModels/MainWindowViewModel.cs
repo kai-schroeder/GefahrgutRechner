@@ -13,9 +13,12 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private readonly DangerousGoodsService _dangerousGoodsService;
 
     private string _searchText = string.Empty;
+    private int _packageCount = 1;
+    private decimal _quantityPerPackage;
     private DangerousGood? _selectedDangerousGood;
 
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
+    public ObservableCollection<CargoItem> CargoItems { get; } = [];
 
     public string SearchText
     {
@@ -51,6 +54,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
         _dangerousGoodsService = dangerousGoodsService;
 
         SearchCommand = new AsyncRelayCommand(SearchAsync);
+
+        AddCargoItemCommand =
+    new AsyncRelayCommand(AddCargoItemAsync);
     }
 
     private async Task SearchAsync()
@@ -97,5 +103,64 @@ public class MainWindowViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(
             this,
             new PropertyChangedEventArgs(propertyName));
+    }
+
+    public int PackageCount
+    {
+        get => _packageCount;
+        set
+        {
+            if (_packageCount == value)
+                return;
+
+            _packageCount = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public decimal QuantityPerPackage
+    {
+        get => _quantityPerPackage;
+        set
+        {
+            if (_quantityPerPackage == value)
+                return;
+
+            _quantityPerPackage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public decimal TotalPoints =>
+    CargoItems.Sum(x => x.Points);
+
+    public ICommand AddCargoItemCommand { get; }
+
+    private Task AddCargoItemAsync()
+    {
+        if (SelectedDangerousGood is null)
+            return Task.CompletedTask;
+
+        if (PackageCount <= 0)
+            return Task.CompletedTask;
+
+        if (QuantityPerPackage <= 0)
+            return Task.CompletedTask;
+
+        var item = new CargoItem
+        {
+            DangerousGood = SelectedDangerousGood,
+            PackageCount = PackageCount,
+            QuantityPerPackage = QuantityPerPackage
+        };
+
+        CargoItems.Add(item);
+
+        OnPropertyChanged(nameof(TotalPoints));
+
+        PackageCount = 1;
+        QuantityPerPackage = 0;
+
+        return Task.CompletedTask;
     }
 }
