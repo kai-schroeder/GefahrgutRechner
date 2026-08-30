@@ -11,6 +11,7 @@ public class DangerousGoodsService
     public DangerousGoodsService(AdrDbContext dbContext)
     {
         _dbContext = dbContext;
+
     }
 
     public async Task<List<DangerousGood>> SearchByUnNumberAsync(
@@ -52,5 +53,7 @@ public class DangerousGoodsService
             .ThenBy(x => x.UnNumber)
             .ThenBy(x => x.SequenceNumber)
             .ToListAsync();
+
     }
+
 }

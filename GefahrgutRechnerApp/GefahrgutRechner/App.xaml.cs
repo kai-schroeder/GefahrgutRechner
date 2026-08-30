@@ -19,6 +19,7 @@ namespace GefahrgutRechner
     public partial class App : Application
     {
         public static ServiceProvider ServiceProvider { get; private set; } = null;
+        private IServiceScope? _appScope;
 
         public App()
         {
@@ -35,9 +36,7 @@ namespace GefahrgutRechner
 
             services.AddScoped<MainWindowViewModel>();
 
-            services.AddSingleton<MainWindow>();
-
-
+            services.AddScoped<MainWindow>();
 
             ServiceProvider = services.BuildServiceProvider();
         }
@@ -48,9 +47,9 @@ namespace GefahrgutRechner
         {
             base.OnStartup(e);
 
-            using var scope = ServiceProvider.CreateScope();
+            _appScope = ServiceProvider.CreateScope();
 
-            var initializer = scope.ServiceProvider
+            var initializer = _appScope.ServiceProvider
                 .GetRequiredService<BamDatabaseInitializer>();
 
             var bamFilePath = Path.Combine(
@@ -60,16 +59,29 @@ namespace GefahrgutRechner
 
             if (!File.Exists(bamFilePath))
             {
-                MessageBox.Show("Die BAM-ADR-Datendatei wurde nicht gefunden.", "Datei fehlt", MessageBoxButton.OK, MessageBoxImage.Error);
-                
+                MessageBox.Show(
+                    $"Die BAM-Datendatei wurde nicht gefunden:\n{bamFilePath}",
+                    "Datei fehlt",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+
                 Shutdown();
-                return; 
+                return;
             }
 
             await initializer.InitializeAsync(bamFilePath);
 
-            var mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
+            var mainWindow = _appScope.ServiceProvider
+                .GetRequiredService<MainWindow>();
+
             mainWindow.Show();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            _appScope?.Dispose();
+
+            base.OnExit(e);
         }
     }
 

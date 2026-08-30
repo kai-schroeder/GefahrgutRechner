@@ -22,6 +22,8 @@ namespace GefahrgutRechner
             InitializeComponent();
 
             DataContext = viewModel;
+
+
         }
     }
 }
