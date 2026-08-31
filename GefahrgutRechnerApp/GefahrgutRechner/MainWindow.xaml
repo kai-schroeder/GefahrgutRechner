@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="45"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -121,6 +122,7 @@
         <!-- Ladung -->
         <DataGrid Grid.Row="6"
                   ItemsSource="{Binding CargoItems}"
+                  SelectedItem="{Binding SelectedCargoItem}"
                   AutoGenerateColumns="False"
                   IsReadOnly="True">
 
@@ -159,11 +161,20 @@
                                     Width="100"/>
 
             </DataGrid.Columns>
-
+            
         </DataGrid>
-
-        <!-- Summe -->
+        
         <StackPanel Grid.Row="7"
+                Orientation="Horizontal"
+                HorizontalAlignment="Left"
+                Margin="0,10,0,0">
+
+            <Button Content="Markierte Position entfernen"
+                    Command="{Binding RemoveCargoItemCommand}"
+                    Padding="12,5"/>
+        </StackPanel>
+        <!-- Summe -->
+        <StackPanel Grid.Row="8"
             HorizontalAlignment="Right"
             Margin="0,15,0,0">
 
@@ -184,8 +195,12 @@
 
             <TextBlock Text="{Binding TotalPoints,
                               StringFormat=Gesamt: {0} Punkte}"
-               FontSize="18"
-               FontWeight="Bold"/>
+                       FontSize="18"
+                       FontWeight="Bold"/>
+            <TextBlock Text="{Binding LimitStatus}"
+                       FontSize="18"
+                       FontWeight="Bold"
+                       HorizontalAlignment="Right"/>
 
         </StackPanel>
 

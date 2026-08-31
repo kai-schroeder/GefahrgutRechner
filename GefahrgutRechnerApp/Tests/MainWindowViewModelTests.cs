@@ -150,4 +150,232 @@ public class MainWindowViewModelTests
         Assert.Equal(600m, category2.Points);
         Assert.Equal(600m, viewModel.TotalPoints);
     }
+
+    [Fact]
+    public async Task RemoveCargoItem_RemovesSelectedItemAndUpdatesTotals()
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var service =
+            new DangerousGoodsService(context);
+
+        var viewModel =
+            new MainWindowViewModel(service);
+
+        var item1 = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1090",
+                Name = "ACETON",
+                TransportCategory = 2,
+                CalculationFactor = 3,
+                AdrVersion = "2025"
+            },
+            PackageCount = 2,
+            QuantityPerPackage = 50
+        };
+
+        var item2 = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1263",
+                Name = "FARBE",
+                TransportCategory = 3,
+                CalculationFactor = 1,
+                AdrVersion = "2025"
+            },
+            PackageCount = 2,
+            QuantityPerPackage = 100
+        };
+
+        viewModel.CargoItems.Add(item1);
+        viewModel.CargoItems.Add(item2);
+
+        Assert.Equal(500m, viewModel.TotalPoints);
+
+        viewModel.SelectedCargoItem = item1;
+
+        viewModel.RemoveCargoItemCommand.Execute(null);
+
+        Assert.Single(viewModel.CargoItems);
+
+        Assert.DoesNotContain(
+            item1,
+            viewModel.CargoItems);
+
+        Assert.Contains(
+            item2,
+            viewModel.CargoItems);
+
+        Assert.Equal(200m, viewModel.TotalPoints);
+
+        var summaries =
+            viewModel.CategorySummaries.ToList();
+
+        Assert.Single(summaries);
+
+        Assert.Equal(
+            3,
+            summaries[0].TransportCategory);
+
+        Assert.Equal(
+            200m,
+            summaries[0].Points);
+
+        Assert.Null(viewModel.SelectedCargoItem);
+    }
+
+    [Fact]
+    public async Task RemoveCargoItem_WithNoSelection_DoesNothing()
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var service =
+            new DangerousGoodsService(context);
+
+        var viewModel =
+            new MainWindowViewModel(service);
+
+        var item = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1090",
+                Name = "ACETON",
+                TransportCategory = 2,
+                CalculationFactor = 3,
+                AdrVersion = "2025"
+            },
+            PackageCount = 1,
+            QuantityPerPackage = 100
+        };
+
+        viewModel.CargoItems.Add(item);
+
+        viewModel.RemoveCargoItemCommand.Execute(null);
+
+        Assert.Single(viewModel.CargoItems);
+        Assert.Equal(300m, viewModel.TotalPoints);
+    }
+
+    [Theory]
+    [InlineData(999, true)]
+    [InlineData(1000, true)]
+    [InlineData(1001, false)]
+    public async Task IsWithinLimit_ReturnsExpectedResult(
+    decimal points,
+    bool expected)
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var service =
+            new DangerousGoodsService(context);
+
+        var viewModel =
+            new MainWindowViewModel(service);
+
+        viewModel.CargoItems.Add(
+            new CargoItem
+            {
+                DangerousGood = new DangerousGood
+                {
+                    UnNumber = "9999",
+                    Name = "TESTSTOFF",
+                    TransportCategory = 3,
+                    CalculationFactor = 1,
+                    AdrVersion = "2025"
+                },
+                PackageCount = 1,
+                QuantityPerPackage = points
+            });
+
+        Assert.Equal(expected, viewModel.IsWithinLimit);
+    }
+
+    [Fact]
+    public async Task LimitStatus_WhenLimitExceeded_ShowsWarning()
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var service =
+            new DangerousGoodsService(context);
+
+        var viewModel =
+            new MainWindowViewModel(service);
+
+        viewModel.CargoItems.Add(
+            new CargoItem
+            {
+                DangerousGood = new DangerousGood
+                {
+                    UnNumber = "9999",
+                    Name = "TESTSTOFF",
+                    TransportCategory = 3,
+                    CalculationFactor = 1,
+                    AdrVersion = "2025"
+                },
+                PackageCount = 1,
+                QuantityPerPackage = 1001
+            });
+
+        Assert.False(viewModel.IsWithinLimit);
+
+        Assert.Contains(
+            "Grenze überschritten",
+            viewModel.LimitStatus);
+    }
 }

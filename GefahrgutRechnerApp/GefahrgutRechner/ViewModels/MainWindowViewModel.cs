@@ -14,6 +14,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private string _searchText = string.Empty;
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
+    private CargoItem? _selectedCargoItem;
     private DangerousGood? _selectedDangerousGood;
 
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
@@ -54,8 +55,29 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         SearchCommand = new AsyncRelayCommand(SearchAsync);
 
-        AddCargoItemCommand =
-    new AsyncRelayCommand(AddCargoItemAsync);
+        AddCargoItemCommand = new AsyncRelayCommand(AddCargoItemAsync);
+
+        RemoveCargoItemCommand = new AsyncRelayCommand(RemoveCargoItemAsync);
+    }
+
+    private Task RemoveCargoItemAsync()
+    {
+        if (SelectedCargoItem is null)
+            return Task.CompletedTask;
+
+        CargoItems.Remove(SelectedCargoItem);
+
+        SelectedCargoItem = null;
+
+        OnPropertyChanged(nameof(CategorySummaries));
+        OnPropertyChanged(nameof(TotalPoints));
+
+        //**************
+        OnPropertyChanged(nameof(IsWithinLimit));
+        OnPropertyChanged(nameof(LimitStatus));
+        //**************
+
+        return Task.CompletedTask;
     }
 
     private async Task SearchAsync()
@@ -157,6 +179,11 @@ public class MainWindowViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(CategorySummaries));
         OnPropertyChanged(nameof(TotalPoints));
 
+        //**************
+        OnPropertyChanged(nameof(IsWithinLimit));
+        OnPropertyChanged(nameof(LimitStatus));
+        //**************
+
         PackageCount = 1;
         QuantityPerPackage = 0;
 
@@ -194,4 +221,26 @@ public class MainWindowViewModel : INotifyPropertyChanged
             Points = g.Sum(x => x.Points)
         });
 
+    public CargoItem? SelectedCargoItem
+    {
+        get => _selectedCargoItem;
+        set
+        {
+            if (_selectedCargoItem == value)
+                return;
+
+            _selectedCargoItem = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public ICommand RemoveCargoItemCommand { get; }
+
+    public bool IsWithinLimit =>
+    TotalPoints <= 1000;
+
+    public string LimitStatus =>
+        IsWithinLimit
+            ? $"{TotalPoints} / 1000 Punkte"
+            : $"{TotalPoints} / 1000 Punkte – Grenze überschritten";
 }
