@@ -27,11 +27,11 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var service =
-            new DangerousGoodsService(context);
+        var service = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
             new CargoItem
@@ -109,9 +109,10 @@ public class MainWindowViewModelTests
 
         var service =
             new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
             new CargoItem
@@ -169,11 +170,11 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var service =
-            new DangerousGoodsService(context);
+        var service = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         var item1 = new CargoItem
         {
@@ -258,11 +259,11 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var service =
-            new DangerousGoodsService(context);
+        var service = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         var item = new CargoItem
         {
@@ -309,11 +310,11 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var service =
-            new DangerousGoodsService(context);
+        var service = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
             new CargoItem
@@ -351,11 +352,11 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var service =
-            new DangerousGoodsService(context);
+        var service = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
 
         var viewModel =
-            new MainWindowViewModel(service);
+            new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
             new CargoItem

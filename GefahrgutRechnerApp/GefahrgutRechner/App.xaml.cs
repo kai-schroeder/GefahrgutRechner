@@ -38,6 +38,8 @@ namespace GefahrgutRechner
 
             services.AddScoped<MainWindow>();
 
+            services.AddScoped<AdrCalculationService>();
+
             ServiceProvider = services.BuildServiceProvider();
         }
 

@@ -7,11 +7,4 @@ public class CargoItem
     public int PackageCount { get; set; }
 
     public decimal QuantityPerPackage { get; set; }
-
-    public decimal TotalQuantity =>
-        PackageCount * QuantityPerPackage;
-
-    public decimal Points =>
-        TotalQuantity *
-        (DangerousGood.CalculationFactor ?? 0);
 }

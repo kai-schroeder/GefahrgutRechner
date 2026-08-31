@@ -11,14 +11,18 @@ namespace GefahrgutRechner.ViewModels;
 public class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly DangerousGoodsService _dangerousGoodsService;
+    private readonly AdrCalculationService _calculationService;
+
     private string _searchText = string.Empty;
+    private DangerousGood? _selectedDangerousGood;
+    private CargoItemViewModel? _selectedCargoItem;
+
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
-    private CargoItem? _selectedCargoItem;
-    private DangerousGood? _selectedDangerousGood;
 
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
-    public ObservableCollection<CargoItem> CargoItems { get; } = [];
+
+    public ObservableCollection<CargoItemViewModel> CargoItems { get; } = [];
 
     public string SearchText
     {
@@ -46,84 +50,17 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
-    public ICommand SearchCommand { get; }
-
-    public MainWindowViewModel(
-        DangerousGoodsService dangerousGoodsService)
+    public CargoItemViewModel? SelectedCargoItem
     {
-        _dangerousGoodsService = dangerousGoodsService;
-
-        SearchCommand = new AsyncRelayCommand(SearchAsync);
-
-        AddCargoItemCommand = new AsyncRelayCommand(AddCargoItemAsync);
-
-        RemoveCargoItemCommand = new AsyncRelayCommand(RemoveCargoItemAsync);
-    }
-
-    private Task RemoveCargoItemAsync()
-    {
-        if (SelectedCargoItem is null)
-            return Task.CompletedTask;
-
-        CargoItems.Remove(SelectedCargoItem);
-
-        SelectedCargoItem = null;
-
-        OnPropertyChanged(nameof(CategorySummaries));
-        OnPropertyChanged(nameof(TotalPoints));
-
-        //**************
-        OnPropertyChanged(nameof(IsWithinLimit));
-        OnPropertyChanged(nameof(LimitStatus));
-        //**************
-
-        return Task.CompletedTask;
-    }
-
-    private async Task SearchAsync()
-    {
-        SearchResults.Clear();
-
-        if (string.IsNullOrWhiteSpace(SearchText))
-            return;
-
-        List<DangerousGood> results;
-
-        if (IsUnNumber(SearchText))
+        get => _selectedCargoItem;
+        set
         {
-            results = await _dangerousGoodsService
-                .SearchByUnNumberAsync(SearchText);
+            if (_selectedCargoItem == value)
+                return;
+
+            _selectedCargoItem = value;
+            OnPropertyChanged();
         }
-        else
-        {
-            results = await _dangerousGoodsService
-                .SearchByNameAsync(SearchText);
-        }
-
-        foreach (var result in results)
-        {
-            SearchResults.Add(result);
-        }
-    }
-
-    private static bool IsUnNumber(string value)
-    {
-        var normalized = value
-            .Trim()
-            .Replace("UN", "", StringComparison.OrdinalIgnoreCase)
-            .Trim();
-
-        return int.TryParse(normalized, out _);
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected virtual void OnPropertyChanged(
-        [CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(
-            this,
-            new PropertyChangedEventArgs(propertyName));
     }
 
     public int PackageCount
@@ -153,9 +90,70 @@ public class MainWindowViewModel : INotifyPropertyChanged
     }
 
     public decimal TotalPoints =>
-    CargoItems.Sum(x => x.Points);
+        _calculationService.CalculateTotalPoints(
+            CargoItems.Select(x => x.CargoItem));
+
+    public IEnumerable<CategorySummary> CategorySummaries =>
+        _calculationService.CalculateCategorySummaries(
+            CargoItems.Select(x => x.CargoItem));
+
+    public bool IsWithinLimit =>
+        _calculationService.IsWithinLimit(
+            CargoItems.Select(x => x.CargoItem));
+
+    public string LimitStatus =>
+        IsWithinLimit
+            ? $"{TotalPoints} / 1000 Punkte"
+            : $"{TotalPoints} / 1000 Punkte – Grenze überschritten";
+
+    public ICommand SearchCommand { get; }
 
     public ICommand AddCargoItemCommand { get; }
+
+    public ICommand RemoveCargoItemCommand { get; }
+
+    public MainWindowViewModel(
+        DangerousGoodsService dangerousGoodsService,
+        AdrCalculationService calculationService)
+    {
+        _dangerousGoodsService = dangerousGoodsService;
+        _calculationService = calculationService;
+
+        SearchCommand =
+            new AsyncRelayCommand(SearchAsync);
+
+        AddCargoItemCommand =
+            new AsyncRelayCommand(AddCargoItemAsync);
+
+        RemoveCargoItemCommand =
+            new AsyncRelayCommand(RemoveCargoItemAsync);
+    }
+
+    private async Task SearchAsync()
+    {
+        SearchResults.Clear();
+
+        if (string.IsNullOrWhiteSpace(SearchText))
+            return;
+
+        List<DangerousGood> results;
+
+        if (IsUnNumber(SearchText))
+        {
+            results = await _dangerousGoodsService
+                .SearchByUnNumberAsync(SearchText);
+        }
+        else
+        {
+            results = await _dangerousGoodsService
+                .SearchByNameAsync(SearchText);
+        }
+
+        foreach (var result in results)
+        {
+            SearchResults.Add(result);
+        }
+    }
 
     private Task AddCargoItemAsync()
     {
@@ -168,21 +166,21 @@ public class MainWindowViewModel : INotifyPropertyChanged
         if (QuantityPerPackage <= 0)
             return Task.CompletedTask;
 
-        var item = new CargoItem
+        var cargoItem = new CargoItem
         {
             DangerousGood = SelectedDangerousGood,
             PackageCount = PackageCount,
             QuantityPerPackage = QuantityPerPackage
         };
 
-        CargoItems.Add(item);
-        OnPropertyChanged(nameof(CategorySummaries));
-        OnPropertyChanged(nameof(TotalPoints));
+        var cargoItemViewModel =
+            new CargoItemViewModel(
+                cargoItem,
+                _calculationService);
 
-        //**************
-        OnPropertyChanged(nameof(IsWithinLimit));
-        OnPropertyChanged(nameof(LimitStatus));
-        //**************
+        CargoItems.Add(cargoItemViewModel);
+
+        UpdateCalculatedProperties();
 
         PackageCount = 1;
         QuantityPerPackage = 0;
@@ -190,57 +188,48 @@ public class MainWindowViewModel : INotifyPropertyChanged
         return Task.CompletedTask;
     }
 
-    public decimal Category1Points =>
-    CargoItems
-        .Where(x => x.DangerousGood.TransportCategory == 1)
-        .Sum(x => x.Points);
-
-    public decimal Category2Points =>
-        CargoItems
-            .Where(x => x.DangerousGood.TransportCategory == 2)
-            .Sum(x => x.Points);
-
-    public decimal Category3Points =>
-        CargoItems
-            .Where(x => x.DangerousGood.TransportCategory == 3)
-            .Sum(x => x.Points);
-
-    public decimal Category4Points =>
-        CargoItems
-            .Where(x => x.DangerousGood.TransportCategory == 4)
-            .Sum(x => x.Points);
-
-    public IEnumerable<CategorySummary> CategorySummaries =>
-    CargoItems
-        .GroupBy(x => x.DangerousGood.TransportCategory)
-        .Where(g => g.Key.HasValue)
-        .OrderBy(g => g.Key)
-        .Select(g => new CategorySummary
-        {
-            TransportCategory = g.Key!.Value,
-            Points = g.Sum(x => x.Points)
-        });
-
-    public CargoItem? SelectedCargoItem
+    private Task RemoveCargoItemAsync()
     {
-        get => _selectedCargoItem;
-        set
-        {
-            if (_selectedCargoItem == value)
-                return;
+        if (SelectedCargoItem is null)
+            return Task.CompletedTask;
 
-            _selectedCargoItem = value;
-            OnPropertyChanged();
-        }
+        CargoItems.Remove(SelectedCargoItem);
+
+        SelectedCargoItem = null;
+
+        UpdateCalculatedProperties();
+
+        return Task.CompletedTask;
     }
 
-    public ICommand RemoveCargoItemCommand { get; }
+    private void UpdateCalculatedProperties()
+    {
+        OnPropertyChanged(nameof(CategorySummaries));
+        OnPropertyChanged(nameof(TotalPoints));
+        OnPropertyChanged(nameof(IsWithinLimit));
+        OnPropertyChanged(nameof(LimitStatus));
+    }
 
-    public bool IsWithinLimit =>
-    TotalPoints <= 1000;
+    private static bool IsUnNumber(string value)
+    {
+        var normalized = value
+            .Trim()
+            .Replace(
+                "UN",
+                "",
+                StringComparison.OrdinalIgnoreCase)
+            .Trim();
 
-    public string LimitStatus =>
-        IsWithinLimit
-            ? $"{TotalPoints} / 1000 Punkte"
-            : $"{TotalPoints} / 1000 Punkte – Grenze überschritten";
+        return int.TryParse(normalized, out _);
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    protected virtual void OnPropertyChanged(
+        [CallerMemberName] string? propertyName = null)
+    {
+        PropertyChanged?.Invoke(
+            this,
+            new PropertyChangedEventArgs(propertyName));
+    }
 }
