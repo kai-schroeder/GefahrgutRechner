@@ -18,9 +18,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
     private string? _errorMessage;
-
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
-
     public ObservableCollection<CargoItemViewModel> CargoItems { get; } = [];
 
     public string SearchText
@@ -33,6 +31,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
             _searchText = value;
             OnPropertyChanged();
+
+            SearchCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -46,6 +46,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
             _selectedDangerousGood = value;
             OnPropertyChanged();
+
+            AddCargoItemCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -59,6 +61,17 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
             _selectedCargoItem = value;
             OnPropertyChanged();
+            EditCargoItemCommand.RaiseCanExecuteChanged();
+            RemoveCargoItemCommand.RaiseCanExecuteChanged();
+
+            if (_selectedCargoItem is not null)
+            {
+                PackageCount =
+                    _selectedCargoItem.PackageCount;
+
+                QuantityPerPackage =
+                    _selectedCargoItem.QuantityPerPackage;
+            }
         }
     }
 
@@ -105,11 +118,10 @@ public class MainWindowViewModel : INotifyPropertyChanged
             ? $"{TotalPoints} / 1000 Punkte"
             : $"{TotalPoints} / 1000 Punkte – Grenze überschritten";
 
-    public ICommand SearchCommand { get; }
-
-    public ICommand AddCargoItemCommand { get; }
-
-    public ICommand RemoveCargoItemCommand { get; }
+    public AsyncRelayCommand SearchCommand { get; }
+    public AsyncRelayCommand AddCargoItemCommand { get; }
+    public AsyncRelayCommand EditCargoItemCommand { get; }
+    public AsyncRelayCommand RemoveCargoItemCommand { get; }
 
     public MainWindowViewModel(
         DangerousGoodsService dangerousGoodsService,
@@ -118,14 +130,13 @@ public class MainWindowViewModel : INotifyPropertyChanged
         _dangerousGoodsService = dangerousGoodsService;
         _calculationService = calculationService;
 
-        SearchCommand =
-            new AsyncRelayCommand(SearchAsync);
+        SearchCommand = new AsyncRelayCommand(SearchAsync, () => !string.IsNullOrWhiteSpace(SearchText));
 
-        AddCargoItemCommand =
-            new AsyncRelayCommand(AddCargoItemAsync);
+        AddCargoItemCommand = new AsyncRelayCommand(AddCargoItemAsync, () => SelectedDangerousGood is not null);
 
-        RemoveCargoItemCommand =
-            new AsyncRelayCommand(RemoveCargoItemAsync);
+        RemoveCargoItemCommand = new AsyncRelayCommand(RemoveCargoItemAsync, () => SelectedCargoItem is not null);
+
+        EditCargoItemCommand = new AsyncRelayCommand(EditCargoItemAsync, () => SelectedCargoItem is not null);
     }
 
     private async Task SearchAsync()
@@ -264,5 +275,57 @@ public class MainWindowViewModel : INotifyPropertyChanged
             _errorMessage = value;
             OnPropertyChanged();
         }
+    }
+
+    private Task EditCargoItemAsync()
+    {
+        ErrorMessage = null;
+
+        if (SelectedCargoItem is null)
+        {
+            ErrorMessage = "Bitte zuerst eine Ladungsposition auswählen.";
+            return Task.CompletedTask;
+        }
+
+        if (PackageCount <= 0)
+        {
+            ErrorMessage = "Die Anzahl der Verpackungen muss größer als 0 sein.";
+            return Task.CompletedTask;
+        }
+
+        if (QuantityPerPackage <= 0)
+        {
+            ErrorMessage = "Die Menge je Verpackung muss größer als 0 sein.";
+            return Task.CompletedTask;
+        }
+
+        var updatedItem = new CargoItem
+        {
+            DangerousGood = SelectedCargoItem.CargoItem.DangerousGood,
+            PackageCount = PackageCount,
+            QuantityPerPackage = QuantityPerPackage
+        };
+
+        try
+        {
+            _calculationService.CalculatePoints(updatedItem);
+
+            var index = CargoItems.IndexOf(SelectedCargoItem);
+
+            CargoItems[index] =
+                new CargoItemViewModel(
+                    updatedItem,
+                    _calculationService);
+
+            SelectedCargoItem = CargoItems[index];
+
+            UpdateCalculatedProperties();
+        }
+        catch (InvalidOperationException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+
+        return Task.CompletedTask;
     }
 }

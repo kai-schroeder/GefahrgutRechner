@@ -604,4 +604,182 @@ public class MainWindowViewModelTests
             "Die Menge je Verpackung muss größer als 0 sein.",
             viewModel.ErrorMessage);
     }
+
+    [Fact]
+    public async Task EditCargoItem_UpdatesSelectedItemAndTotals()
+    {
+        var viewModel = CreateViewModel();
+
+        var calculationService = new AdrCalculationService();
+
+        var cargoItem = new CargoItem
+        {
+            DangerousGood = CreateDangerousGood(),
+            PackageCount = 2,
+            QuantityPerPackage = 50
+        };
+
+        var cargoItemViewModel =
+            new CargoItemViewModel(
+                cargoItem,
+                calculationService);
+
+        viewModel.CargoItems.Add(cargoItemViewModel);
+
+        viewModel.SelectedCargoItem = cargoItemViewModel;
+
+        viewModel.PackageCount = 4;
+        viewModel.QuantityPerPackage = 25;
+
+        viewModel.EditCargoItemCommand.Execute(null);
+
+        Assert.Single(viewModel.CargoItems);
+
+        var editedItem = viewModel.CargoItems[0];
+
+        Assert.Equal(4, editedItem.PackageCount);
+        Assert.Equal(25m, editedItem.QuantityPerPackage);
+        Assert.Equal(100m, editedItem.TotalQuantity);
+        Assert.Equal(300m, editedItem.Points);
+
+        Assert.Equal(300m, viewModel.TotalPoints);
+
+        Assert.Null(viewModel.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task EditCargoItem_WithoutSelection_SetsErrorMessage()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.PackageCount = 2;
+        viewModel.QuantityPerPackage = 50;
+
+        viewModel.EditCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+
+        Assert.Equal(
+            "Bitte zuerst eine Ladungsposition auswählen.",
+            viewModel.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task EditCargoItem_WithInvalidQuantity_DoesNotChangeItem()
+    {
+        var viewModel = CreateViewModel();
+
+        var calculationService = new AdrCalculationService();
+
+        var cargoItem = new CargoItem
+        {
+            DangerousGood = CreateDangerousGood(),
+            PackageCount = 2,
+            QuantityPerPackage = 50
+        };
+
+        var cargoItemViewModel =
+            new CargoItemViewModel(
+                cargoItem,
+                calculationService);
+
+        viewModel.CargoItems.Add(cargoItemViewModel);
+        viewModel.SelectedCargoItem = cargoItemViewModel;
+
+        viewModel.QuantityPerPackage = 0;
+
+        viewModel.EditCargoItemCommand.Execute(null);
+
+        Assert.Equal(2, viewModel.CargoItems[0].PackageCount);
+        Assert.Equal(50m, viewModel.CargoItems[0].QuantityPerPackage);
+
+        Assert.Equal(
+            "Die Menge je Verpackung muss größer als 0 sein.",
+            viewModel.ErrorMessage);
+    }
+
+    [Fact]
+    public void SearchCommand_WithoutSearchText_CannotExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SearchText = string.Empty;
+
+        Assert.False(
+            viewModel.SearchCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void SearchCommand_WithSearchText_CanExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SearchText = "1090";
+
+        Assert.True(
+            viewModel.SearchCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void AddCargoItemCommand_WithoutSelectedDangerousGood_CannotExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        Assert.False(
+            viewModel.AddCargoItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void AddCargoItemCommand_WithSelectedDangerousGood_CanExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedDangerousGood =
+            CreateDangerousGood();
+
+        Assert.True(
+            viewModel.AddCargoItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CargoItemCommands_WithoutSelection_CannotExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        Assert.False(
+            viewModel.EditCargoItemCommand.CanExecute(null));
+
+        Assert.False(
+            viewModel.RemoveCargoItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CargoItemCommands_WithSelection_CanExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        var calculationService =
+            new AdrCalculationService();
+
+        var cargoItem = new CargoItem
+        {
+            DangerousGood = CreateDangerousGood(),
+            PackageCount = 1,
+            QuantityPerPackage = 10
+        };
+
+        var cargoItemViewModel =
+            new CargoItemViewModel(
+                cargoItem,
+                calculationService);
+
+        viewModel.CargoItems.Add(cargoItemViewModel);
+        viewModel.SelectedCargoItem = cargoItemViewModel;
+
+        Assert.True(
+            viewModel.EditCargoItemCommand.CanExecute(null));
+
+        Assert.True(
+            viewModel.RemoveCargoItemCommand.CanExecute(null));
+    }
 }
