@@ -19,7 +19,19 @@ public class AdrCalculationService
     {
         var factor = item.DangerousGood.CalculationFactor ?? 0;
 
-        return CalculateTotalQuantity(item.PackageCount, item.QuantityPerPackage) * factor;
+        if (item.DangerousGood.TransportCategory == 0)
+        {
+            throw new InvalidOperationException(
+                "Gefahrgüter der Beförderungskategorie 0 können nicht über die 1000-Punkte-Regel freigestellt werden.");
+        }
+
+        if (item.DangerousGood.CalculationFactor is null)
+        {
+            throw new InvalidOperationException(
+                "Für dieses Gefahrgut ist kein gültiger Multiplikator hinterlegt.");
+        }
+
+        return CalculateTotalQuantity(item.PackageCount, item.QuantityPerPackage) * item.DangerousGood.CalculationFactor.Value;
     }
 
     public decimal CalculateTotalPoints(IEnumerable<CargoItem> items)
@@ -44,4 +56,6 @@ public class AdrCalculationService
     {
         return CalculateTotalPoints(items) <= 1000;
     }
+
+
 }

@@ -129,4 +129,54 @@ public class AdrCalculationServiceTests
             QuantityPerPackage = quantityPerPackage
         };
     }
+
+    [Fact]
+    public void CalculatePoints_CategoryZero_ThrowsInvalidOperationException()
+    {
+        var item = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "9999",
+                Name = "TESTSTOFF",
+                TransportCategory = 0,
+                CalculationFactor = null,
+                AdrVersion = "2025"
+            },
+            PackageCount = 1,
+            QuantityPerPackage = 10
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => _service.CalculatePoints(item));
+
+        Assert.Contains(
+            "Beförderungskategorie 0",
+            exception.Message);
+    }
+
+    [Fact]
+    public void CalculatePoints_WithoutCalculationFactor_ThrowsInvalidOperationException()
+    {
+        var item = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "9998",
+                Name = "TESTSTOFF",
+                TransportCategory = 2,
+                CalculationFactor = null,
+                AdrVersion = "2025"
+            },
+            PackageCount = 1,
+            QuantityPerPackage = 10
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => _service.CalculatePoints(item));
+
+        Assert.Contains(
+            "kein gültiger Multiplikator",
+            exception.Message);
+    }
 }
