@@ -159,13 +159,22 @@ public class MainWindowViewModel : INotifyPropertyChanged
         ErrorMessage = null;
 
         if (SelectedDangerousGood is null)
+        {
+            ErrorMessage = "Bitte zuerst ein Gefahrgut auswählen.";
             return Task.CompletedTask;
+        }
 
         if (PackageCount <= 0)
+        {
+            ErrorMessage = "Die Anzahl der Verpackungen muss größer als 0 sein.";
             return Task.CompletedTask;
+        }
 
         if (QuantityPerPackage <= 0)
+        {
+            ErrorMessage = "Die Menge je Verpackung muss größer als 0 sein.";
             return Task.CompletedTask;
+        }
 
         var cargoItem = new CargoItem
         {
@@ -193,7 +202,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
         catch (InvalidOperationException ex)
         {
-             ErrorMessage = ex.Message;
+            ErrorMessage = ex.Message;
         }
 
         return Task.CompletedTask;

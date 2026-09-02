@@ -506,4 +506,102 @@ public class MainWindowViewModelTests
             "kein gültiger Multiplikator",
             viewModel.ErrorMessage);
     }
+
+    private static MainWindowViewModel CreateViewModel()
+    {
+        var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        connection.Open();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        var context =
+            new AdrDbContext(options);
+
+        context.Database.EnsureCreated();
+
+        var dangerousGoodsService =
+            new DangerousGoodsService(context);
+
+        var calculationService =
+            new AdrCalculationService();
+
+        return new MainWindowViewModel(
+            dangerousGoodsService,
+            calculationService);
+    }
+
+    private static DangerousGood CreateDangerousGood()
+    {
+        return new DangerousGood
+        {
+            UnNumber = "1090",
+            Name = "ACETON",
+            TransportCategory = 2,
+            CalculationFactor = 3,
+            AdrVersion = "2025"
+        };
+    }
+
+    [Fact]
+    public async Task AddCargoItem_WithoutSelectedGood_SetsErrorMessage()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.PackageCount = 1;
+        viewModel.QuantityPerPackage = 10;
+
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+        Assert.Equal(
+            "Bitte zuerst ein Gefahrgut auswählen.",
+            viewModel.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task AddCargoItem_WithInvalidPackageCount_SetsErrorMessage(
+    int packageCount)
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.PackageCount = packageCount;
+        viewModel.QuantityPerPackage = 10;
+
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+
+        Assert.Equal(
+            "Die Anzahl der Verpackungen muss größer als 0 sein.",
+            viewModel.ErrorMessage);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task AddCargoItem_WithInvalidQuantity_SetsErrorMessage(
+    decimal quantity)
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.PackageCount = 1;
+        viewModel.QuantityPerPackage = quantity;
+
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+
+        Assert.Equal(
+            "Die Menge je Verpackung muss größer als 0 sein.",
+            viewModel.ErrorMessage);
+    }
 }
