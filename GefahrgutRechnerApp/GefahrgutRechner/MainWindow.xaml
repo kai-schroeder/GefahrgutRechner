@@ -119,6 +119,12 @@
 
         </Grid>
 
+        <TextBlock Grid.Row="5"
+           Text="{Binding ErrorMessage}"
+           Foreground="Red"
+           FontWeight="SemiBold"
+           TextWrapping="Wrap"/>
+        
         <!-- Ladung -->
         <DataGrid Grid.Row="6"
                   ItemsSource="{Binding CargoItems}"

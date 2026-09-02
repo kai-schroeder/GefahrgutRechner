@@ -12,13 +12,12 @@ public class MainWindowViewModel : INotifyPropertyChanged
 {
     private readonly DangerousGoodsService _dangerousGoodsService;
     private readonly AdrCalculationService _calculationService;
-
     private string _searchText = string.Empty;
     private DangerousGood? _selectedDangerousGood;
     private CargoItemViewModel? _selectedCargoItem;
-
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
+    private string? _errorMessage;
 
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
 
@@ -157,6 +156,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     private Task AddCargoItemAsync()
     {
+        ErrorMessage = null;
+
         if (SelectedDangerousGood is null)
             return Task.CompletedTask;
 
@@ -173,17 +174,27 @@ public class MainWindowViewModel : INotifyPropertyChanged
             QuantityPerPackage = QuantityPerPackage
         };
 
-        var cargoItemViewModel =
-            new CargoItemViewModel(
-                cargoItem,
-                _calculationService);
+        try
+        {
+            // Berechnung einmal bewusst ausführen,
+            // um nicht berechenbare Datensätze abzufangen.
+            _calculationService.CalculatePoints(cargoItem);
+            var cargoItemViewModel =
+                new CargoItemViewModel(
+                    cargoItem,
+                    _calculationService);
 
-        CargoItems.Add(cargoItemViewModel);
+            CargoItems.Add(cargoItemViewModel);
 
-        UpdateCalculatedProperties();
+            UpdateCalculatedProperties();
 
-        PackageCount = 1;
-        QuantityPerPackage = 0;
+            PackageCount = 1;
+            QuantityPerPackage = 0;
+        }
+        catch (InvalidOperationException ex)
+        {
+             ErrorMessage = ex.Message;
+        }
 
         return Task.CompletedTask;
     }
@@ -231,5 +242,18 @@ public class MainWindowViewModel : INotifyPropertyChanged
         PropertyChanged?.Invoke(
             this,
             new PropertyChangedEventArgs(propertyName));
+    }
+
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        set
+        {
+            if (_errorMessage == value)
+                return;
+
+            _errorMessage = value;
+            OnPropertyChanged();
+        }
     }
 }

@@ -400,4 +400,110 @@ public class MainWindowViewModelTests
             "Grenze überschritten",
             viewModel.LimitStatus);
     }
+
+    [Fact]
+    public async Task AddCargoItem_CategoryZero_SetsErrorMessageAndDoesNotAddItem()
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var dangerousGoodsService =
+            new DangerousGoodsService(context);
+
+        var calculationService =
+            new AdrCalculationService();
+
+        var viewModel =
+            new MainWindowViewModel(
+                dangerousGoodsService,
+                calculationService);
+
+        viewModel.SelectedDangerousGood =
+            new DangerousGood
+            {
+                UnNumber = "9999",
+                Name = "TESTSTOFF",
+                TransportCategory = 0,
+                CalculationFactor = null,
+                AdrVersion = "2025"
+            };
+
+        viewModel.PackageCount = 1;
+        viewModel.QuantityPerPackage = 10;
+
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+
+        Assert.NotNull(viewModel.ErrorMessage);
+
+        Assert.Contains(
+            "Beförderungskategorie 0",
+            viewModel.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task AddCargoItem_WithoutCalculationFactor_SetsErrorMessageAndDoesNotAddItem()
+    {
+        using var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        await connection.OpenAsync();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        await using var context =
+            new AdrDbContext(options);
+
+        await context.Database.EnsureCreatedAsync();
+
+        var dangerousGoodsService =
+            new DangerousGoodsService(context);
+
+        var calculationService =
+            new AdrCalculationService();
+
+        var viewModel =
+            new MainWindowViewModel(
+                dangerousGoodsService,
+                calculationService);
+
+        viewModel.SelectedDangerousGood =
+            new DangerousGood
+            {
+                UnNumber = "9998",
+                Name = "TESTSTOFF",
+                TransportCategory = 2,
+                CalculationFactor = null,
+                AdrVersion = "2025"
+            };
+
+        viewModel.PackageCount = 1;
+        viewModel.QuantityPerPackage = 10;
+
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        Assert.Empty(viewModel.CargoItems);
+
+        Assert.NotNull(viewModel.ErrorMessage);
+
+        Assert.Contains(
+            "kein gültiger Multiplikator",
+            viewModel.ErrorMessage);
+    }
 }
