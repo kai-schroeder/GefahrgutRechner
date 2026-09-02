@@ -33,35 +33,40 @@ public class MainWindowViewModelTests
         var viewModel =
             new MainWindowViewModel(service, calculationService);
 
-        viewModel.CargoItems.Add(
-            new CargoItem
+        var cargoItem = new CargoItem
+        {
+            DangerousGood = new DangerousGood
             {
-                DangerousGood = new DangerousGood
-                {
-                    UnNumber = "1090",
-                    Name = "ACETON",
-                    TransportCategory = 2,
-                    CalculationFactor = 3,
-                    AdrVersion = "2025"
-                },
-                PackageCount = 4,
-                QuantityPerPackage = 25
-            });
+                UnNumber = "1090",
+                Name = "ACETON",
+                TransportCategory = 2,
+                CalculationFactor = 3,
+                AdrVersion = "2025"
+            },
+            PackageCount = 4,
+            QuantityPerPackage = 25
+        };
+
+        var secondCargoItem = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1263",
+                Name = "FARBE",
+                TransportCategory = 3,
+                CalculationFactor = 1,
+                AdrVersion = "2025"
+            },
+            PackageCount = 2,
+            QuantityPerPackage = 100
+        };
 
         viewModel.CargoItems.Add(
-            new CargoItem
-            {
-                DangerousGood = new DangerousGood
-                {
-                    UnNumber = "9999",
-                    Name = "TESTSTOFF",
-                    TransportCategory = 3,
-                    CalculationFactor = 1,
-                    AdrVersion = "2025"
-                },
-                PackageCount = 2,
-                QuantityPerPackage = 100
-            });
+            new CargoItemViewModel(cargoItem, calculationService));
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(secondCargoItem, calculationService));
+
 
         var summaries =
             viewModel.CategorySummaries.ToList();
@@ -115,35 +120,40 @@ public class MainWindowViewModelTests
             new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
-            new CargoItem
-            {
-                DangerousGood = new DangerousGood
+            new CargoItemViewModel(
+                new CargoItem
                 {
-                    UnNumber = "1090",
-                    Name = "ACETON",
-                    TransportCategory = 2,
-                    CalculationFactor = 3,
-                    AdrVersion = "2025"
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "1090",
+                        Name = "ACETON",
+                        TransportCategory = 2,
+                        CalculationFactor = 3,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 2,
+                    QuantityPerPackage = 50
                 },
-                PackageCount = 2,
-                QuantityPerPackage = 50
-            });
+                calculationService));
 
         viewModel.CargoItems.Add(
-            new CargoItem
-            {
-                DangerousGood = new DangerousGood
+            new CargoItemViewModel(
+                new CargoItem
                 {
-                    UnNumber = "1263",
-                    Name = "FARBE",
-                    TransportCategory = 2,
-                    CalculationFactor = 3,
-                    AdrVersion = "2025"
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "1100",
+                        Name = "TESTSTOFF",
+                        TransportCategory = 2,
+                        CalculationFactor = 3,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = 100
                 },
-                PackageCount = 1,
-                QuantityPerPackage = 100
-            });
+                calculationService));
 
+        
         var category2 =
             viewModel.CategorySummaries.Single();
 
@@ -204,23 +214,29 @@ public class MainWindowViewModelTests
             QuantityPerPackage = 100
         };
 
-        viewModel.CargoItems.Add(item1);
-        viewModel.CargoItems.Add(item2);
+        var item1ViewModel =
+            new CargoItemViewModel(item1, calculationService);
+
+        var item2ViewModel =
+            new CargoItemViewModel(item2, calculationService);
+
+        viewModel.CargoItems.Add(item1ViewModel);
+        viewModel.CargoItems.Add(item2ViewModel);
 
         Assert.Equal(500m, viewModel.TotalPoints);
 
-        viewModel.SelectedCargoItem = item1;
+        viewModel.SelectedCargoItem = item1ViewModel;
 
         viewModel.RemoveCargoItemCommand.Execute(null);
 
         Assert.Single(viewModel.CargoItems);
 
         Assert.DoesNotContain(
-            item1,
+            item1ViewModel,
             viewModel.CargoItems);
 
         Assert.Contains(
-            item2,
+            item2ViewModel,
             viewModel.CargoItems);
 
         Assert.Equal(200m, viewModel.TotalPoints);
@@ -279,7 +295,8 @@ public class MainWindowViewModelTests
             QuantityPerPackage = 100
         };
 
-        viewModel.CargoItems.Add(item);
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(item, calculationService));
 
         viewModel.RemoveCargoItemCommand.Execute(null);
 
@@ -317,19 +334,21 @@ public class MainWindowViewModelTests
             new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
-            new CargoItem
-            {
-                DangerousGood = new DangerousGood
+            new CargoItemViewModel(
+                new CargoItem
                 {
-                    UnNumber = "9999",
-                    Name = "TESTSTOFF",
-                    TransportCategory = 3,
-                    CalculationFactor = 1,
-                    AdrVersion = "2025"
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "9999",
+                        Name = "TESTSTOFF",
+                        TransportCategory = 3,
+                        CalculationFactor = 1,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = points
                 },
-                PackageCount = 1,
-                QuantityPerPackage = points
-            });
+                calculationService));
 
         Assert.Equal(expected, viewModel.IsWithinLimit);
     }
@@ -359,19 +378,21 @@ public class MainWindowViewModelTests
             new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
-            new CargoItem
-            {
-                DangerousGood = new DangerousGood
+            new CargoItemViewModel(
+                new CargoItem
                 {
-                    UnNumber = "9999",
-                    Name = "TESTSTOFF",
-                    TransportCategory = 3,
-                    CalculationFactor = 1,
-                    AdrVersion = "2025"
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "9999",
+                        Name = "TESTSTOFF",
+                        TransportCategory = 3,
+                        CalculationFactor = 1,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = 1001
                 },
-                PackageCount = 1,
-                QuantityPerPackage = 1001
-            });
+                calculationService));
 
         Assert.False(viewModel.IsWithinLimit);
 
