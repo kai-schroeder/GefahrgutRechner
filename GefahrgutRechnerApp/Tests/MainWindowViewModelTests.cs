@@ -730,12 +730,15 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public void AddCargoItemCommand_WithSelectedDangerousGood_CanExecute()
+    public void AddCargoItemCommand_WithSelectedDangerousGoodAndValidInput_CanExecute()
     {
         var viewModel = CreateViewModel();
 
         viewModel.SelectedDangerousGood =
             CreateDangerousGood();
+
+        viewModel.PackageCount = 1;
+        viewModel.QuantityPerPackage = 10;
 
         Assert.True(
             viewModel.AddCargoItemCommand.CanExecute(null));
@@ -781,5 +784,41 @@ public class MainWindowViewModelTests
 
         Assert.True(
             viewModel.RemoveCargoItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void AddCargoItemCommand_WithValidInput_CanExecute()
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedDangerousGood =
+            CreateDangerousGood();
+
+        viewModel.PackageCount = 2;
+        viewModel.QuantityPerPackage = 25;
+
+        Assert.True(
+            viewModel.AddCargoItemCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData(0, 25)]
+    [InlineData(-1, 25)]
+    [InlineData(1, 0)]
+    [InlineData(1, -10)]
+    public void AddCargoItemCommand_WithInvalidInput_CannotExecute(
+    int packageCount,
+    decimal quantity)
+    {
+        var viewModel = CreateViewModel();
+
+        viewModel.SelectedDangerousGood =
+            CreateDangerousGood();
+
+        viewModel.PackageCount = packageCount;
+        viewModel.QuantityPerPackage = quantity;
+
+        Assert.False(
+            viewModel.AddCargoItemCommand.CanExecute(null));
     }
 }
