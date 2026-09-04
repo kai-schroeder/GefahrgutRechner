@@ -13,6 +13,7 @@
             <RowDefinition Height="220"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="45"/>
@@ -83,8 +84,23 @@
 
         </DataGrid>
 
+        <StackPanel Grid.Row="4"
+            Margin="0,0,0,20">
+
+            <TextBlock Text="Ausgewähltes Gefahrgut"
+               FontWeight="SemiBold"/>
+
+            <TextBlock>
+        <Run Text="UN "/>
+        <Run Text="{Binding SelectedDangerousGood.UnNumber}"/>
+        <Run Text=" - "/>
+        <Run Text="{Binding SelectedDangerousGood.Name}"/>
+            </TextBlock>
+
+        </StackPanel>
+
         <!-- Eingabe -->
-        <Grid Grid.Row="4">
+        <Grid Grid.Row="5">
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -128,7 +144,7 @@
                 </TextBox.Text>
             </TextBox>
 
-            <Button Grid.Column="6"
+            <Button Grid.Column="7"
                     Content="Zur Ladung hinzufügen"
                     Command="{Binding AddCargoItemCommand}"
                     Padding="15,5"/>
@@ -142,7 +158,7 @@
            TextWrapping="Wrap"/>
         
         <!-- Ladung -->
-        <DataGrid Grid.Row="6"
+        <DataGrid Grid.Row="7"
                   ItemsSource="{Binding CargoItems}"
                   SelectedItem="{Binding SelectedCargoItem}"
                   AutoGenerateColumns="False"
@@ -186,7 +202,7 @@
             
         </DataGrid>
         
-        <StackPanel Grid.Row="7"
+        <StackPanel Grid.Row="8"
                 Orientation="Horizontal"
                 HorizontalAlignment="Left"
                 Margin="0,10,0,0">
@@ -202,7 +218,7 @@
                     Padding="12,5"/>
         </StackPanel>
         <!-- Summe -->
-        <StackPanel Grid.Row="8"
+        <StackPanel Grid.Row="9"
             HorizontalAlignment="Right"
             Margin="0,15,0,0">
 
