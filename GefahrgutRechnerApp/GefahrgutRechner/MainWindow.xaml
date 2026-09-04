@@ -1,6 +1,11 @@
 ﻿<Window x:Class="GefahrgutRechner.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:viewModels="clr-namespace:GefahrgutRechner.ViewModels"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=False}"
         Title="GefahrgutRechner"
         Height="750"
         Width="1100">
@@ -13,6 +18,7 @@
             <RowDefinition Height="220"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="15"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="*"/>
@@ -84,23 +90,38 @@
 
         </DataGrid>
 
-        <StackPanel Grid.Row="4"
-            Margin="0,0,0,20">
+        <Border Grid.Row="4"
+        BorderBrush="LightGray"
+        BorderThickness="1"
+        Padding="10">
 
-            <TextBlock Text="Ausgewähltes Gefahrgut"
-               FontWeight="SemiBold"/>
+            <StackPanel>
+                <TextBlock Text="Ausgewähltes Gefahrgut"
+                   FontWeight="SemiBold"
+                   Margin="0,0,0,5"/>
 
-            <TextBlock>
-        <Run Text="UN "/>
-        <Run Text="{Binding SelectedDangerousGood.UnNumber}"/>
-        <Run Text=" - "/>
-        <Run Text="{Binding SelectedDangerousGood.Name}"/>
-            </TextBlock>
+                <TextBlock>
+            <Run Text="UN "/>
+            <Run Text="{Binding SelectedDangerousGood.UnNumber}"/>
+            <Run Text=" - "/>
+            <Run Text="{Binding SelectedDangerousGood.Name}"/>
+                </TextBlock>
 
-        </StackPanel>
+                <TextBlock>
+            <Run Text="Klasse: "/>
+            <Run Text="{Binding SelectedDangerousGood.HazardClass}"/>
+            <Run Text="   Verpackungsgruppe: "/>
+            <Run Text="{Binding SelectedDangerousGood.PackingGroup}"/>
+            <Run Text="   Kategorie: "/>
+            <Run Text="{Binding SelectedDangerousGood.TransportCategory}"/>
+            <Run Text="   Faktor: "/>
+            <Run Text="{Binding SelectedDangerousGood.CalculationFactor}"/>
+                </TextBlock>
+            </StackPanel>
+        </Border>
 
         <!-- Eingabe -->
-        <Grid Grid.Row="5">
+        <Grid Grid.Row="6">
 
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -136,7 +157,7 @@
             <TextBox Grid.Column="4" VerticalContentAlignment="Center">
                 <TextBox.Text>
                     <Binding Path="QuantityPerPackage" 
-                             UpdateSourceTrigger="PropertyChanged">
+                             ConverterCulture="de-DE">
                         <Binding.ValidationRules>
                             <ExceptionValidationRule/>
                         </Binding.ValidationRules>
@@ -151,14 +172,14 @@
 
         </Grid>
 
-        <TextBlock Grid.Row="5"
+        <TextBlock Grid.Row="7"
            Text="{Binding ErrorMessage}"
            Foreground="Red"
            FontWeight="SemiBold"
            TextWrapping="Wrap"/>
         
         <!-- Ladung -->
-        <DataGrid Grid.Row="7"
+        <DataGrid Grid.Row="8"
                   ItemsSource="{Binding CargoItems}"
                   SelectedItem="{Binding SelectedCargoItem}"
                   AutoGenerateColumns="False"
@@ -202,7 +223,7 @@
             
         </DataGrid>
         
-        <StackPanel Grid.Row="8"
+        <StackPanel Grid.Row="9"
                 Orientation="Horizontal"
                 HorizontalAlignment="Left"
                 Margin="0,10,0,0">
@@ -218,7 +239,7 @@
                     Padding="12,5"/>
         </StackPanel>
         <!-- Summe -->
-        <StackPanel Grid.Row="9"
+        <StackPanel Grid.Row="10"
             HorizontalAlignment="Right"
             Margin="0,15,0,0">
 
