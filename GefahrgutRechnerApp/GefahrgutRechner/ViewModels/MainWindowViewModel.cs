@@ -85,6 +85,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
             _packageCount = value;
             OnPropertyChanged();
+
+            AddCargoItemCommand.RaiseCanExecuteChanged();
+            EditCargoItemCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -98,6 +101,9 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
             _quantityPerPackage = value;
             OnPropertyChanged();
+
+            AddCargoItemCommand.RaiseCanExecuteChanged();
+            EditCargoItemCommand.RaiseCanExecuteChanged();
         }
     }
 
@@ -132,11 +138,19 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         SearchCommand = new AsyncRelayCommand(SearchAsync, () => !string.IsNullOrWhiteSpace(SearchText));
 
-        AddCargoItemCommand = new AsyncRelayCommand(AddCargoItemAsync, () => SelectedDangerousGood is not null);
+        AddCargoItemCommand = new AsyncRelayCommand(AddCargoItemAsync, 
+            () => 
+                SelectedDangerousGood is not null &&
+                PackageCount > 0 &&
+                QuantityPerPackage > 0);
 
         RemoveCargoItemCommand = new AsyncRelayCommand(RemoveCargoItemAsync, () => SelectedCargoItem is not null);
 
-        EditCargoItemCommand = new AsyncRelayCommand(EditCargoItemAsync, () => SelectedCargoItem is not null);
+        EditCargoItemCommand = new AsyncRelayCommand(EditCargoItemAsync, 
+            () => 
+            SelectedCargoItem is not null &&
+            PackageCount > 0 &&
+            QuantityPerPackage > 0);
     }
 
     private async Task SearchAsync()

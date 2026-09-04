@@ -43,6 +43,8 @@
 
         </StackPanel>
 
+        
+        
         <!-- Suchergebnisse -->
         <DataGrid Grid.Row="2"
                   ItemsSource="{Binding SearchResults}"
@@ -99,18 +101,32 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="1"
-                     Text="{Binding PackageCount, UpdateSourceTrigger=PropertyChanged}"
-                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="1" VerticalContentAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="PackageCount" 
+                             UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <ExceptionValidationRule/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
 
             <TextBlock Grid.Column="3"
                        Text="Menge je Verpackung:"
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="4"
-                     Text="{Binding QuantityPerPackage, UpdateSourceTrigger=PropertyChanged}"
-                     VerticalContentAlignment="Center"/>
+            <TextBox Grid.Column="4" VerticalContentAlignment="Center">
+                <TextBox.Text>
+                    <Binding Path="QuantityPerPackage" 
+                             UpdateSourceTrigger="PropertyChanged">
+                        <Binding.ValidationRules>
+                            <ExceptionValidationRule/>
+                        </Binding.ValidationRules>
+                    </Binding>
+                </TextBox.Text>
+            </TextBox>
 
             <Button Grid.Column="6"
                     Content="Zur Ladung hinzufügen"
