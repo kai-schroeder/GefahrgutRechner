@@ -122,7 +122,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     public string LimitStatus =>
         IsWithinLimit
             ? $"{TotalPoints} / 1000 Punkte"
-            : $"{TotalPoints} / 1000 Punkte – Grenze überschritten";
+            : $"{TotalPoints} / 1000 Punkte";
 
     public AsyncRelayCommand SearchCommand { get; }
     public AsyncRelayCommand AddCargoItemCommand { get; }
@@ -253,6 +253,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(TotalPoints));
         OnPropertyChanged(nameof(IsWithinLimit));
         OnPropertyChanged(nameof(LimitStatus));
+        OnPropertyChanged(nameof(LimitWarning));
     }
 
     private static bool IsUnNumber(string value)
@@ -342,4 +343,8 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
         return Task.CompletedTask;
     }
+
+    public string LimitWarning => IsWithinLimit
+                                ? string.Empty
+                                : "Freistellungsgrenze nach ADR 1.1.3.6 überschritten.";
 }

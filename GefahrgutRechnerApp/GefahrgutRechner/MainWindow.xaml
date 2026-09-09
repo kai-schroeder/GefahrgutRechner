@@ -150,7 +150,7 @@
             </TextBox>
 
             <TextBlock Grid.Column="3"
-                       Text="Menge je Verpackung:"
+                       Text="Menge je Verpackung (kg/l):"
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
@@ -204,11 +204,11 @@
                                     Width="80"/>
 
                 <DataGridTextColumn Header="Menge je Verpackung"
-                                    Binding="{Binding QuantityPerPackage}"
+                                    Binding="{Binding QuantityPerPackage, StringFormat=N2}"
                                     Width="140"/>
 
                 <DataGridTextColumn Header="Gesamtmenge"
-                                    Binding="{Binding TotalQuantity}"
+                                    Binding="{Binding TotalQuantity, StringFormat=N2}"
                                     Width="110"/>
 
                 <DataGridTextColumn Header="Faktor"
@@ -216,7 +216,7 @@
                                     Width="80"/>
 
                 <DataGridTextColumn Header="Punkte"
-                                    Binding="{Binding Points}"
+                                    Binding="{Binding Points, StringFormat=N2}"
                                     Width="100"/>
 
             </DataGrid.Columns>
@@ -240,34 +240,56 @@
         </StackPanel>
         <!-- Summe -->
         <StackPanel Grid.Row="10"
-            HorizontalAlignment="Right"
-            Margin="0,15,0,0">
+                    HorizontalAlignment="Right"
+                    Width="440"
+                    Margin="0,15,0,0">
 
             <ItemsControl ItemsSource="{Binding CategorySummaries}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock>
-                <Run Text="Kategorie "/>
-                <Run Text="{Binding TransportCategory}"/>
-                <Run Text=": "/>
-                <Run Text="{Binding Points}"/>
-                <Run Text=" Punkte"/>
+                        <TextBlock FontSize="14">
+                            <Run Text="Kategorie "/>
+                            <Run Text="{Binding TransportCategory}"/>
+                            <Run Text=": "/>
+                            <Run Text="{Binding Points}"/>
+                            <Run Text=" Punkte"/>
                         </TextBlock>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            
             <Separator Margin="0,5"/>
 
-            <TextBlock Text="{Binding TotalPoints,
-                              StringFormat=Gesamt: {0} Punkte}"
+            <TextBlock Text="{Binding TotalPoints, StringFormat=Gesamt: {0} Punkte}"
                        FontSize="18"
-                       FontWeight="Bold"/>
+                       FontWeight="Bold"
+                       TextAlignment="Left"/>
             <TextBlock Text="{Binding LimitStatus}"
                        FontSize="18"
                        FontWeight="Bold"
-                       HorizontalAlignment="Right"/>
+                       HorizontalAlignment="Left">
 
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="Black"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsWithinLimit}" Value="False">
+                                <Setter Property="Foreground" Value="Red"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <TextBlock Text="{Binding LimitWarning}"
+                       Foreground="Red"
+                       FontWeight="Bold"
+                       FontSize="18"
+                       HorizontalAlignment="Left"
+                       TextWrapping="Wrap"
+                       Margin="0,5,0,0"/>
         </StackPanel>
+            
 
     </Grid>
 </Window>

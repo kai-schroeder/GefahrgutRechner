@@ -179,4 +179,26 @@ public class AdrCalculationServiceTests
             "kein gültiger Multiplikator",
             exception.Message);
     }
+
+    [Fact]
+    public void CalculatePoints_WithDecimalQuantity_ReturnsCorrectValue()
+    {
+        var item = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1090",
+                Name = "ACETON",
+                TransportCategory = 2,
+                CalculationFactor = 3,
+                AdrVersion = "2025"
+            },
+            PackageCount = 2,
+            QuantityPerPackage = 12.5m
+        };
+
+        var result = _service.CalculatePoints(item);
+
+        Assert.Equal(75m, result);
+    }
 }
