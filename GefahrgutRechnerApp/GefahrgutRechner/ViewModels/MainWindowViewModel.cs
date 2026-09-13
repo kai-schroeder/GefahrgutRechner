@@ -20,6 +20,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
     private int _packageCount = 1;
     private decimal _quantityPerPackage;
     private string? _errorMessage;
+    private readonly CargoTextService _cargoTextService;
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
     public ObservableCollection<CargoItemViewModel> CargoItems { get; } = [];
     public AsyncRelayCommand CopyCargoTextCommand { get; }
@@ -134,10 +135,12 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public MainWindowViewModel(
         DangerousGoodsService dangerousGoodsService,
-        AdrCalculationService calculationService)
+        AdrCalculationService calculationService,
+        CargoTextService cargoTextService)
     {
         _dangerousGoodsService = dangerousGoodsService;
         _calculationService = calculationService;
+        _cargoTextService = cargoTextService;
 
         SearchCommand = new AsyncRelayCommand(SearchAsync, () => !string.IsNullOrWhiteSpace(SearchText));
 
@@ -369,65 +372,13 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public string CreateCargoText()
     {
-        var builder = new StringBuilder();
-
-        builder.AppendLine(
-            "Beförderungspapier-Angabe (nach ADR 5.4.1.1.1 f) Bem. 1)");
-        builder.AppendLine();
-
-        builder.AppendLine(
-            "Beförderung gemäß Unterabschnitt 1.1.3.6 ADR.");
-        builder.AppendLine();
-
-        var groupedItems = CargoItems
-            .GroupBy(x => new
-            {
-                x.UnNumber,
-                x.Name,
-                x.TransportCategory
-            });
-
-        foreach (var group in groupedItems)
-        {
-            var totalQuantity = group.Sum(x => x.TotalQuantity);
-            var totalPoints = group.Sum(x => x.Points);
-
-            builder.AppendLine(
-                $"UN {group.Key.UnNumber} - {group.Key.Name} " +
-                $"(Kategorie {group.Key.TransportCategory}): " +
-                $"{FormatNumber(totalQuantity)} kg/l " +
-                $"({FormatNumber(totalPoints)} Punkte)");
-        }
-
-        builder.AppendLine();
-
-        foreach (var category in CategorySummaries)
-        {
-            var totalQuantity = CargoItems
-                .Where(x =>
-                    x.TransportCategory ==
-                    category.TransportCategory)
-                .Sum(x => x.TotalQuantity);
-
-            builder.AppendLine(
-                $"Beförderungskategorie {category.TransportCategory}: " +
-                $"{FormatNumber(totalQuantity)} kg/l " +
-                $"({FormatNumber(category.Points)} Punkte)");
-        }
-
-        builder.AppendLine();
-
-        var comparison =
-            IsWithinLimit ? "≤ 1000" : "> 1000";
-
-        builder.AppendLine(
-            $"Gesamtsumme: {FormatNumber(TotalPoints)} Punkte ({comparison}).");
-
-        return builder.ToString(); 
-            
-        
+        return _cargoTextService.CreateCargoText(
+            CargoItems,
+            CategorySummaries,
+            TotalPoints,
+            IsWithinLimit);
     }
-    
+
     private static string FormatNumber(decimal value)
     {
         return value.ToString("0.##");

@@ -4,6 +4,7 @@ using GefahrgutRechner.Services;
 using GefahrgutRechner.ViewModels;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Xunit.Sdk;
 
 namespace Tests;
 
@@ -29,9 +30,10 @@ public class MainWindowViewModelTests
 
         var service = new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(service, calculationService);
+            new MainWindowViewModel(service, calculationService, cargoTextService);
 
         var cargoItem = new CargoItem
         {
@@ -115,9 +117,10 @@ public class MainWindowViewModelTests
         var service =
             new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(service, calculationService);
+            new MainWindowViewModel(service, calculationService, cargoTextService);
 
         viewModel.CargoItems.Add(
             new CargoItemViewModel(
@@ -182,9 +185,10 @@ public class MainWindowViewModelTests
 
         var service = new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(service, calculationService);
+            new MainWindowViewModel(service, calculationService, cargoTextService);
 
         var item1 = new CargoItem
         {
@@ -277,9 +281,10 @@ public class MainWindowViewModelTests
 
         var service = new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(service, calculationService);
+            new MainWindowViewModel(service, calculationService, cargoTextService);
 
         var item = new CargoItem
         {
@@ -329,9 +334,10 @@ public class MainWindowViewModelTests
 
         var service = new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(service, calculationService);
+            new MainWindowViewModel(service, calculationService, cargoTextService);
 
         viewModel.CargoItems.Add(
             new CargoItemViewModel(
@@ -406,16 +412,13 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var dangerousGoodsService =
-            new DangerousGoodsService(context);
+        var dangerousGoodsService = new DangerousGoodsService(context);
 
-        var calculationService =
-            new AdrCalculationService();
+        var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
-            new MainWindowViewModel(
-                dangerousGoodsService,
-                calculationService);
+            new MainWindowViewModel(dangerousGoodsService, calculationService, cargoTextService);
 
         viewModel.SelectedDangerousGood =
             new DangerousGood
@@ -459,16 +462,15 @@ public class MainWindowViewModelTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var dangerousGoodsService =
-            new DangerousGoodsService(context);
-
-        var calculationService =
-            new AdrCalculationService();
+        var dangerousGoodsService = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         var viewModel =
             new MainWindowViewModel(
                 dangerousGoodsService,
-                calculationService);
+                calculationService,
+                cargoTextService);
 
         viewModel.SelectedDangerousGood =
             new DangerousGood
@@ -511,15 +513,14 @@ public class MainWindowViewModelTests
 
         context.Database.EnsureCreated();
 
-        var dangerousGoodsService =
-            new DangerousGoodsService(context);
-
-        var calculationService =
-            new AdrCalculationService();
+        var dangerousGoodsService = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         return new MainWindowViewModel(
             dangerousGoodsService,
-            calculationService);
+            calculationService, 
+            cargoTextService);
     }
 
     private static DangerousGood CreateDangerousGood()
@@ -848,6 +849,95 @@ public class MainWindowViewModelTests
 
         Assert.Contains(
             "UN 1978 - PROPAN (Kategorie 2): 44 kg/l (132 Punkte)",
+            text);
+    }
+
+    [Fact]
+    public void CopyCargoTextCommand_WithoutCargoItems_CannotExecute()
+    {
+        var viewModel = CreateViewModel(); ;
+
+        Assert.False(
+            viewModel.CopyCargoTextCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CopyCargoTextCommand_WithCargoItems_CanExecute()
+    {
+        var viewModel = CreateViewModel();
+        var calculationService = new AdrCalculationService();
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "1978",
+                        Name = "PROPAN",
+                        TransportCategory = 2,
+                        CalculationFactor = 3,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = 11
+                },
+                calculationService));
+
+        viewModel.CopyCargoTextCommand.RaiseCanExecuteChanged();
+
+        Assert.True(
+            viewModel.CopyCargoTextCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CreateCargoText_ReturnsExpectedCompactFormat()
+    {
+        var viewModel = CreateViewModel();
+        var calculationService = new AdrCalculationService();
+        
+
+        var dangerousGood = new DangerousGood
+        {
+            UnNumber = "1978",
+            Name = "PROPAN",
+            TransportCategory = 2,
+            CalculationFactor = 3,
+            AdrVersion = "2025"
+        };
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = dangerousGood,
+                    PackageCount = 1,
+                    QuantityPerPackage = 33
+                },
+                calculationService));
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = dangerousGood,
+                    PackageCount = 1,
+                    QuantityPerPackage = 11
+                },
+                calculationService));
+
+        var text = viewModel.CreateCargoText();
+
+        Assert.Contains(
+            "UN 1978 - PROPAN (Kategorie 2): 44 kg/l (132 Punkte)",
+            text);
+
+        Assert.Contains(
+            "Beförderungskategorie 2: 44 kg/l (132 Punkte)",
+            text);
+
+        Assert.Contains(
+            "Gesamtsumme: 132 Punkte (≤ 1000).",
             text);
     }
 }

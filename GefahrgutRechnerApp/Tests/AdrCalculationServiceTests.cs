@@ -306,14 +306,13 @@ public class AdrCalculationServiceTests
 
         context.Database.EnsureCreated();
 
-        var dangerousGoodsService =
-            new DangerousGoodsService(context);
-
-        var calculationService =
-            new AdrCalculationService();
+        var dangerousGoodsService = new DangerousGoodsService(context);
+        var calculationService = new AdrCalculationService();
+        var cargoTextService = new CargoTextService();
 
         return new MainWindowViewModel(
             dangerousGoodsService,
-            calculationService);
+            calculationService,
+            cargoTextService);
     }
 }
