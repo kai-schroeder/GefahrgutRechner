@@ -354,28 +354,11 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
-    public async Task LimitStatus_WhenLimitExceeded_ShowsWarning()
+    public void LimitStatus_WhenLimitExceeded_ShowsWarning()
     {
-        using var connection =
-            new SqliteConnection("DataSource=:memory:");
+        var viewModel = CreateViewModel();
 
-        await connection.OpenAsync();
-
-        var options =
-            new DbContextOptionsBuilder<AdrDbContext>()
-                .UseSqlite(connection)
-                .Options;
-
-        await using var context =
-            new AdrDbContext(options);
-
-        await context.Database.EnsureCreatedAsync();
-
-        var service = new DangerousGoodsService(context);
         var calculationService = new AdrCalculationService();
-
-        var viewModel =
-            new MainWindowViewModel(service, calculationService);
 
         viewModel.CargoItems.Add(
             new CargoItemViewModel(
@@ -396,9 +379,13 @@ public class MainWindowViewModelTests
 
         Assert.False(viewModel.IsWithinLimit);
 
-        Assert.Contains(
-            "Grenze überschritten",
+        Assert.Equal(
+            "1001 / 1000 Punkte",
             viewModel.LimitStatus);
+
+        Assert.Contains(
+            "Freistellungsgrenze",
+            viewModel.LimitWarning);
     }
 
     [Fact]
@@ -507,7 +494,7 @@ public class MainWindowViewModelTests
             viewModel.ErrorMessage);
     }
 
-    private static MainWindowViewModel CreateViewModel()
+    public static MainWindowViewModel CreateViewModel()
     {
         var connection =
             new SqliteConnection("DataSource=:memory:");
@@ -820,5 +807,47 @@ public class MainWindowViewModelTests
 
         Assert.False(
             viewModel.AddCargoItemCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void CreateCargoText_GroupsSameDangerousGoodAndSumsQuantityAndPoints()
+    {
+        var viewModel = CreateViewModel();
+        var calculationService = new AdrCalculationService();
+
+        var dangerousGood = new DangerousGood
+        {
+            UnNumber = "1978",
+            Name = "PROPAN",
+            TransportCategory = 2,
+            CalculationFactor = 3,
+            AdrVersion = "2025"
+        };
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = dangerousGood,
+                    PackageCount = 1,
+                    QuantityPerPackage = 33
+                },
+                calculationService));
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = dangerousGood,
+                    PackageCount = 1,
+                    QuantityPerPackage = 11
+                },
+                calculationService));
+
+        var text = viewModel.CreateCargoText();
+
+        Assert.Contains(
+            "UN 1978 - PROPAN (Kategorie 2): 44 kg/l (132 Punkte)",
+            text);
     }
 }

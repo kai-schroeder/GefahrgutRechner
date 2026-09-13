@@ -17,29 +17,24 @@ public class CargoItemViewModel
         _calculationService = calculationService;
     }
 
-    public string UnNumber =>
-        CargoItem.DangerousGood.UnNumber;
+    public string UnNumber => CargoItem.DangerousGood.UnNumber;
 
-    public string? Name =>
-        CargoItem.DangerousGood.Name;
+    public string? Name => CargoItem.DangerousGood.Name;
 
-    public int? TransportCategory =>
-        CargoItem.DangerousGood.TransportCategory;
+    public int? TransportCategory => CargoItem.DangerousGood.TransportCategory;
 
-    public decimal? CalculationFactor =>
-        CargoItem.DangerousGood.CalculationFactor;
+    public decimal? CalculationFactor => CargoItem.DangerousGood.CalculationFactor;
 
-    public int PackageCount =>
-        CargoItem.PackageCount;
+    public int PackageCount => CargoItem.PackageCount;
 
-    public decimal QuantityPerPackage =>
-        CargoItem.QuantityPerPackage;
+    public decimal QuantityPerPackage => CargoItem.QuantityPerPackage;
 
     public decimal TotalQuantity =>
-        _calculationService.CalculateTotalQuantity(
+            _calculationService.CalculateTotalQuantity(
             PackageCount,
             QuantityPerPackage);
 
-    public decimal Points =>
-        _calculationService.CalculatePoints(CargoItem);
+    public decimal Points => _calculationService.CalculatePoints(CargoItem);
+
+    public string? HazardClass => CargoItem.DangerousGood.HazardClass;
 }

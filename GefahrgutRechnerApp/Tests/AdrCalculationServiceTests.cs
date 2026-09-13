@@ -1,5 +1,9 @@
-﻿using GefahrgutRechner.Models;
+﻿using GefahrgutRechner.Data;
+using GefahrgutRechner.Models;
 using GefahrgutRechner.Services;
+using GefahrgutRechner.ViewModels;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace Tests;
 
@@ -200,5 +204,116 @@ public class AdrCalculationServiceTests
         var result = _service.CalculatePoints(item);
 
         Assert.Equal(75m, result);
+    }
+
+    [Fact]
+    public void CreateCargoText_ContainsMultipleDangerousGoods()
+    {
+        var viewModel = CreateViewModel();
+        var calculationService = new AdrCalculationService();
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "1978",
+                        Name = "PROPAN",
+                        TransportCategory = 2,
+                        CalculationFactor = 3,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = 10
+                },
+                calculationService));
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "1090",
+                        Name = "ACETON",
+                        TransportCategory = 3,
+                        CalculationFactor = 1,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = 20
+                },
+                calculationService));
+
+        var text = viewModel.CreateCargoText();
+
+        Assert.Contains(
+            "UN 1978 - PROPAN (Kategorie 2): 10 kg/l (30 Punkte)",
+            text);
+
+        Assert.Contains(
+            "UN 1090 - ACETON (Kategorie 3): 20 kg/l (20 Punkte)",
+            text);
+    }
+
+    [Theory]
+    [InlineData(1000, "≤ 1000")]
+    [InlineData(1001, "> 1000")]
+    public void CreateCargoText_ShowsCorrectLimitComparison(
+    decimal points,
+    string expectedText)
+    {
+        var viewModel = CreateViewModel();
+        var calculationService = new AdrCalculationService();
+
+        viewModel.CargoItems.Add(
+            new CargoItemViewModel(
+                new CargoItem
+                {
+                    DangerousGood = new DangerousGood
+                    {
+                        UnNumber = "9999",
+                        Name = "TESTSTOFF",
+                        TransportCategory = 3,
+                        CalculationFactor = 1,
+                        AdrVersion = "2025"
+                    },
+                    PackageCount = 1,
+                    QuantityPerPackage = points
+                },
+                calculationService));
+
+        var text = viewModel.CreateCargoText();
+
+        Assert.Contains(expectedText, text);
+    }
+
+    private static MainWindowViewModel CreateViewModel()
+    {
+        var connection =
+            new SqliteConnection("DataSource=:memory:");
+
+        connection.Open();
+
+        var options =
+            new DbContextOptionsBuilder<AdrDbContext>()
+                .UseSqlite(connection)
+                .Options;
+
+        var context =
+            new AdrDbContext(options);
+
+        context.Database.EnsureCreated();
+
+        var dangerousGoodsService =
+            new DangerousGoodsService(context);
+
+        var calculationService =
+            new AdrCalculationService();
+
+        return new MainWindowViewModel(
+            dangerousGoodsService,
+            calculationService);
     }
 }
