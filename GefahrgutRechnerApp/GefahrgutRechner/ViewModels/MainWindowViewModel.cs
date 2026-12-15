@@ -52,6 +52,9 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
                 return;
 
             _selectedDangerousGood = value;
+            if (value is not null)
+                SelectedCargoItem = null;
+
             OnPropertyChanged();
 
             AddCargoItemCommand.RaiseCanExecuteChanged();
@@ -68,6 +71,7 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
 
             _selectedCargoItem = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ConfirmCargoItemCommand));
             EditCargoItemCommand.RaiseCanExecuteChanged();
             RemoveCargoItemCommand.RaiseCanExecuteChanged();
 
@@ -183,6 +187,8 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
     public AsyncRelayCommand AddCargoItemCommand { get; }
     public AsyncRelayCommand EditCargoItemCommand { get; }
     public AsyncRelayCommand RemoveCargoItemCommand { get; }
+    public ICommand ConfirmCargoItemCommand =>
+        SelectedCargoItem is null ? AddCargoItemCommand : EditCargoItemCommand;
 
     public MainWindowViewModel(
         DangerousGoodsService dangerousGoodsService,

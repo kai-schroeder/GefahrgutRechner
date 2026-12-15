@@ -10,18 +10,26 @@
         Height="750"
         Width="1100">
 
+    <Window.Resources>
+        <Style x:Key="VariantText" TargetType="TextBlock">
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+    </Window.Resources>
+
     <Grid Margin="20">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
-            <RowDefinition Height="220"/>
+            <RowDefinition Height="3*" MinHeight="90" MaxHeight="220"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="15"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="20"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="2*" MinHeight="75"/>
             <RowDefinition Height="45"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
@@ -44,7 +52,11 @@
 
                 <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          Height="32"
-                         VerticalContentAlignment="Center"/>
+                         VerticalContentAlignment="Center">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SearchCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
 
             </DockPanel>
 
@@ -53,7 +65,8 @@
         
         
         <!-- Suchergebnisse -->
-        <DataGrid Grid.Row="2"
+        <DataGrid Grid.Row="2" x:Name="SearchResultsGrid"
+                  PreviewKeyDown="SelectionGrid_PreviewKeyDown"
                   ItemsSource="{Binding SearchResults}"
                   SelectedItem="{Binding SelectedDangerousGood}"
                   AutoGenerateColumns="False"
@@ -64,19 +77,33 @@
 
                 <DataGridTextColumn Header="UN"
                                     Binding="{Binding UnNumber}"
-                                    Width="80"/>
+                                    Width="55"/>
+
+                <DataGridTextColumn Header="Lfd. Nr."
+                                    Binding="{Binding SequenceNumber}"
+                                    Width="60"/>
 
                 <DataGridTextColumn Header="Bezeichnung"
                                     Binding="{Binding Name}"
-                                    Width="*"/>
+                                    ElementStyle="{StaticResource VariantText}"
+                                    MinWidth="155" Width="2*"/>
+
+                <DataGridTextColumn Header="Spezifikation"
+                                    Binding="{Binding Specification}"
+                                    ElementStyle="{StaticResource VariantText}"
+                                    MinWidth="165" Width="3*"/>
 
                 <DataGridTextColumn Header="Klasse"
                                     Binding="{Binding HazardClass}"
-                                    Width="80"/>
+                                    Width="60"/>
+
+                <DataGridTextColumn Header="Klassifizierungscode"
+                                    Binding="{Binding ClassificationCode}"
+                                    Width="140"/>
 
                 <DataGridTextColumn Header="VG"
                                     Binding="{Binding PackingGroup}"
-                                    Width="70"/>
+                                    Width="45"/>
 
                 <DataGridTextColumn Header="Kategorie"
                                     Binding="{Binding TransportCategory}"
@@ -84,38 +111,48 @@
 
                 <DataGridTextColumn Header="Faktor"
                                     Binding="{Binding CalculationFactor}"
-                                    Width="80"/>
+                                    Width="60"/>
 
             </DataGrid.Columns>
 
         </DataGrid>
 
-        <Border Grid.Row="4"
-        BorderBrush="LightGray"
-        BorderThickness="1"
-        Padding="10">
-
-            <StackPanel>
-                <TextBlock Text="Ausgewähltes Gefahrgut"
-                   FontWeight="SemiBold"
-                   Margin="0,0,0,5"/>
-
-                <TextBlock>
-            <Run Text="UN "/>
-            <Run Text="{Binding SelectedDangerousGood.UnNumber}"/>
-            <Run Text=" - "/>
-            <Run Text="{Binding SelectedDangerousGood.Name}"/>
+        <Border Grid.Row="4" BorderBrush="LightGray" BorderThickness="1" Padding="10">
+            <StackPanel DataContext="{Binding SelectedDangerousGood}">
+                <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4">
+                    <Run Text="Ausgewähltes Gefahrgut   UN "/>
+                    <Run Text="{Binding UnNumber}"/>
+                    <Run Text="   Lfd. Nr. "/>
+                    <Run Text="{Binding SequenceNumber}"/>
+                    <Run Text="   "/>
+                    <Run Text="{Binding Name}"/>
                 </TextBlock>
 
-                <TextBlock>
-            <Run Text="Klasse: "/>
-            <Run Text="{Binding SelectedDangerousGood.HazardClass}"/>
-            <Run Text="   Verpackungsgruppe: "/>
-            <Run Text="{Binding SelectedDangerousGood.PackingGroup}"/>
-            <Run Text="   Kategorie: "/>
-            <Run Text="{Binding SelectedDangerousGood.TransportCategory}"/>
-            <Run Text="   Faktor: "/>
-            <Run Text="{Binding SelectedDangerousGood.CalculationFactor}"/>
+                <TextBlock TextWrapping="Wrap" Margin="0,0,0,4">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Specification, TargetNullValue='', FallbackValue=''}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                    <Run Text="Spezifikation: " FontWeight="SemiBold"/>
+                    <Run Text="{Binding Specification}"/>
+                </TextBlock>
+
+                <TextBlock TextWrapping="Wrap">
+                    <Run Text="Klasse: "/>
+                    <Run Text="{Binding HazardClass}"/>
+                    <Run Text="   Klassifizierungscode: "/>
+                    <Run Text="{Binding ClassificationCode}"/>
+                    <Run Text="   Verpackungsgruppe: "/>
+                    <Run Text="{Binding PackingGroup}"/>
+                    <Run Text="   Kategorie: "/>
+                    <Run Text="{Binding TransportCategory}"/>
+                    <Run Text="   Faktor: "/>
+                    <Run Text="{Binding CalculationFactor}"/>
                 </TextBlock>
             </StackPanel>
         </Border>
@@ -138,21 +175,41 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="1" VerticalContentAlignment="Center"
-                     Text="{Binding PackageCountText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
+            <TextBox Grid.Column="1" x:Name="PackageCountBox" VerticalContentAlignment="Center"
+                     PreviewKeyDown="CargoInput_PreviewKeyDown"
+                     Text="{Binding PackageCountText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding ConfirmCargoItemCommand}"/>
+                </TextBox.InputBindings>
+            </TextBox>
 
             <TextBlock Grid.Column="3"
                        Text="Menge je Verpackung (kg/l):"
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="4" VerticalContentAlignment="Center"
-                     Text="{Binding QuantityPerPackageText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
+            <TextBox Grid.Column="4" x:Name="QuantityBox" VerticalContentAlignment="Center"
+                     PreviewKeyDown="CargoInput_PreviewKeyDown"
+                     Text="{Binding QuantityPerPackageText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding ConfirmCargoItemCommand}"/>
+                </TextBox.InputBindings>
+            </TextBox>
 
-            <Button Grid.Column="7"
-                    Content="Zur Ladung hinzufügen"
+            <Button Grid.Column="6"
                     Command="{Binding AddCargoItemCommand}"
-                    Padding="15,5"/>
+                    Padding="15,5">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Content" Value="Zur Ladung hinzufügen"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedCargoItem}" Value="{x:Null}">
+                                <Setter Property="Content" Value="Zur Ladung hinzufügen (Enter)"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
 
         </Grid>
 
@@ -164,6 +221,7 @@
         
         <!-- Ladung -->
         <DataGrid Grid.Row="8"
+                  PreviewKeyDown="SelectionGrid_PreviewKeyDown"
                   ItemsSource="{Binding CargoItems}"
                   SelectedItem="{Binding SelectedCargoItem}"
                   AutoGenerateColumns="False"
@@ -173,11 +231,27 @@
 
                 <DataGridTextColumn Header="UN"
                                     Binding="{Binding UnNumber}"
-                                    Width="80"/>
+                                    Width="55"/>
+
+                <DataGridTextColumn Header="Lfd. Nr."
+                                    Binding="{Binding SequenceNumber}"
+                                    Width="60"/>
 
                 <DataGridTextColumn Header="Bezeichnung"
                                     Binding="{Binding Name}"
-                                    Width="*"/>
+                                    ElementStyle="{StaticResource VariantText}"
+                                    MinWidth="155" Width="*"/>
+
+                <DataGridTextColumn Header="Spezifikation"
+                                    Binding="{Binding Specification}"
+                                    ElementStyle="{StaticResource VariantText}"
+                                    MinWidth="165" Width="*"/>
+
+                <DataGridTextColumn Binding="{Binding ClassificationCode}" Width="60">
+                    <DataGridTextColumn.Header>
+                        <TextBlock Text="Code" ToolTip="Klassifizierungscode"/>
+                    </DataGridTextColumn.Header>
+                </DataGridTextColumn>
 
                 <DataGridTextColumn Header="Kategorie"
                                     Binding="{Binding TransportCategory}"
@@ -185,7 +259,7 @@
 
                 <DataGridTextColumn Header="Anzahl"
                                     Binding="{Binding PackageCount}"
-                                    Width="80"/>
+                                    Width="60"/>
 
                 <DataGridTextColumn Header="Menge je Verpackung"
                                     Binding="{Binding QuantityPerPackage, StringFormat=N2}"
@@ -197,11 +271,11 @@
 
                 <DataGridTextColumn Header="Faktor"
                                     Binding="{Binding CalculationFactor}"
-                                    Width="80"/>
+                                    Width="60"/>
 
                 <DataGridTextColumn Header="Punkte"
                                     Binding="{Binding Points, StringFormat=N2}"
-                                    Width="100"/>
+                                    Width="85"/>
 
             </DataGrid.Columns>
             
@@ -212,11 +286,21 @@
                 HorizontalAlignment="Left"
                 Margin="0,10,0,0">
 
-            <Button Content="Position bearbeiten"
-                    Command="{Binding EditCargoItemCommand}"
-                    Width="150"
+            <Button Command="{Binding EditCargoItemCommand}"
+                    Width="180"
                     Height="32"
-                    Margin="0,0,10,0"/>
+                    Margin="0,0,10,0">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Content" Value="Position bearbeiten (Enter)"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SelectedCargoItem}" Value="{x:Null}">
+                                <Setter Property="Content" Value="Position bearbeiten"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
 
             <Button Content="Markierte Position entfernen"
                     Command="{Binding RemoveCargoItemCommand}"

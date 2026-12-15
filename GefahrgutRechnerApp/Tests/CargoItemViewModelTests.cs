@@ -8,6 +8,31 @@ public class CargoItemViewModelTests
 {
     private readonly AdrCalculationService _calculationService = new();
 
+    [Theory]
+    [InlineData(1, "erstickend", "5A")]
+    [InlineData(4, "entzündbar", "5F")]
+    [InlineData(12, "giftig, oxidierend, ätzend", "5TOC")]
+    public void CargoItem_PreservesSelectedVariant(int number, string specification, string code)
+    {
+        var item = new CargoItem
+        {
+            DangerousGood = new DangerousGood
+            {
+                UnNumber = "1950",
+                Name = "DRUCKGASPACKUNGEN",
+                SequenceNumber = number,
+                Specification = specification,
+                ClassificationCode = code
+            }
+        };
+
+        var viewModel = new CargoItemViewModel(item, _calculationService);
+
+        Assert.Equal(number, viewModel.SequenceNumber);
+        Assert.Equal(specification, viewModel.Specification);
+        Assert.Equal(code, viewModel.ClassificationCode);
+    }
+
     [Fact]
     public void Properties_ReturnExpectedValues()
     {

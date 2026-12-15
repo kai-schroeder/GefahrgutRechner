@@ -762,6 +762,39 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public void ConfirmCargoItem_AddsThenEditsSelectedRowAndAddsNewSearchResult()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        Assert.False(viewModel.ConfirmCargoItemCommand.CanExecute(null));
+
+        viewModel.QuantityPerPackageText = "1,5";
+        Assert.True(viewModel.ConfirmCargoItemCommand.CanExecute(null));
+        viewModel.ConfirmCargoItemCommand.Execute(null);
+        var original = Assert.Single(viewModel.CargoItems);
+        Assert.Equal(1.5m, original.TotalQuantity);
+        Assert.False(viewModel.ConfirmCargoItemCommand.CanExecute(null));
+
+        viewModel.SelectedCargoItem = original;
+        viewModel.QuantityPerPackageText = "1.5";
+        Assert.False(viewModel.ConfirmCargoItemCommand.CanExecute(null));
+        viewModel.QuantityPerPackageText = "2,5";
+        Assert.True(viewModel.ConfirmCargoItemCommand.CanExecute(null));
+        viewModel.ConfirmCargoItemCommand.Execute(null);
+        var edited = Assert.Single(viewModel.CargoItems);
+        Assert.Equal(2.5m, edited.TotalQuantity);
+
+        var nextGood = CreateDangerousGood();
+        viewModel.SelectedDangerousGood = nextGood;
+        Assert.Null(viewModel.SelectedCargoItem);
+        viewModel.QuantityPerPackageText = "4";
+        viewModel.ConfirmCargoItemCommand.Execute(null);
+        Assert.Equal(2, viewModel.CargoItems.Count);
+        Assert.Same(edited, viewModel.CargoItems[0]);
+        Assert.Same(nextGood, viewModel.CargoItems[1].CargoItem.DangerousGood);
+    }
+
+    [Fact]
     public void SearchCommand_WithoutSearchText_CannotExecute()
     {
         var viewModel = CreateViewModel();

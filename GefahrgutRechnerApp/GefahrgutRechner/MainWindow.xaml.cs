@@ -22,8 +22,41 @@ namespace GefahrgutRechner
             InitializeComponent();
 
             DataContext = viewModel;
+        }
 
+        private void SelectionGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None ||
+                sender is not DataGrid { SelectedItem: not null })
+                return;
 
+            e.Handled = true;
+            if (sender == SearchResultsGrid)
+                ((MainWindowViewModel)DataContext).SelectedCargoItem = null;
+
+            PackageCountBox.Focus();
+            PackageCountBox.SelectAll();
+        }
+
+        private void CargoInput_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter || Keyboard.Modifiers != ModifierKeys.None)
+                return;
+
+            // Nach einem Fokuswechsel darf gehaltenes Enter keine Position übernehmen.
+            if (e.IsRepeat)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            if (sender == PackageCountBox &&
+                DataContext is MainWindowViewModel { PackageCount: > 0, QuantityPerPackage: <= 0 })
+            {
+                e.Handled = true;
+                QuantityBox.Focus();
+                QuantityBox.SelectAll();
+            }
         }
     }
 }

@@ -19,7 +19,13 @@ public class CargoItemViewModel
 
     public string UnNumber => CargoItem.DangerousGood.UnNumber;
 
+    public int SequenceNumber => CargoItem.DangerousGood.SequenceNumber;
+
     public string? Name => CargoItem.DangerousGood.Name;
+
+    public string? Specification => CargoItem.DangerousGood.Specification;
+
+    public string? ClassificationCode => CargoItem.DangerousGood.ClassificationCode;
 
     public int? TransportCategory => CargoItem.DangerousGood.TransportCategory;
 
