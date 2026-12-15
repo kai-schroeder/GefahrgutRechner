@@ -593,6 +593,81 @@ public class MainWindowViewModelTests
             viewModel.ErrorMessage);
     }
 
+    [Theory]
+    [InlineData("", "12")]
+    [InlineData("abc", "12")]
+    [InlineData("1,5", "12")]
+    [InlineData("2147483648", "12")]
+    [InlineData("1", "")]
+    [InlineData("1", "abc")]
+    [InlineData("1", "1.5")]
+    [InlineData("1", "1.000,25")]
+    [InlineData("1", "1,")]
+    [InlineData("1", "1,2,3")]
+    [InlineData("1", "79228162514264337593543950336")]
+    public void InvalidInput_BlocksAddAndEditWithoutReusingPreviousValues(
+        string count, string quantity)
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.QuantityPerPackage = 12;
+        viewModel.AddCargoItemCommand.Execute(null);
+        var original = Assert.Single(viewModel.CargoItems);
+        viewModel.SelectedCargoItem = original;
+        Assert.True(viewModel.AddCargoItemCommand.CanExecute(null));
+        Assert.True(viewModel.EditCargoItemCommand.CanExecute(null));
+
+        viewModel.PackageCountText = count;
+        viewModel.QuantityPerPackageText = quantity;
+
+        Assert.True(viewModel.HasErrors);
+        Assert.NotNull(viewModel.ErrorMessage);
+        Assert.False(viewModel.AddCargoItemCommand.CanExecute(null));
+        Assert.False(viewModel.EditCargoItemCommand.CanExecute(null));
+
+        // Auch ein direkter Aufruf ohne CanExecute darf die Ladung nicht ändern.
+        viewModel.AddCargoItemCommand.Execute(null);
+        viewModel.EditCargoItemCommand.Execute(null);
+        Assert.Same(original, Assert.Single(viewModel.CargoItems));
+        Assert.Equal(36m, viewModel.TotalPoints);
+    }
+
+    [Fact]
+    public void CorrectedInput_EnablesCommandsOnlyWhenBothFieldsAreValid()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.QuantityPerPackage = 12;
+        viewModel.AddCargoItemCommand.Execute(null);
+        viewModel.SelectedCargoItem = Assert.Single(viewModel.CargoItems);
+
+        viewModel.PackageCountText = "x";
+        viewModel.QuantityPerPackageText = "1.5";
+        Assert.NotEmpty(viewModel.GetErrors(nameof(viewModel.PackageCountText)));
+        Assert.NotEmpty(viewModel.GetErrors(nameof(viewModel.QuantityPerPackageText)));
+
+        viewModel.PackageCountText = "2";
+        Assert.Empty(viewModel.GetErrors(nameof(viewModel.PackageCountText)));
+        Assert.True(viewModel.HasErrors);
+        Assert.False(viewModel.AddCargoItemCommand.CanExecute(null));
+        Assert.False(viewModel.EditCargoItemCommand.CanExecute(null));
+
+        viewModel.QuantityPerPackageText = "1,5";
+        Assert.False(viewModel.HasErrors);
+        Assert.Null(viewModel.ErrorMessage);
+        Assert.True(viewModel.AddCargoItemCommand.CanExecute(null));
+        Assert.True(viewModel.EditCargoItemCommand.CanExecute(null));
+        viewModel.EditCargoItemCommand.Execute(null);
+        Assert.Equal(3m, Assert.Single(viewModel.CargoItems).TotalQuantity);
+
+        viewModel.AddCargoItemCommand.Execute(null);
+        Assert.Equal(18m, viewModel.TotalPoints);
+        Assert.False(viewModel.HasErrors);
+        Assert.Null(viewModel.ErrorMessage);
+        Assert.False(viewModel.AddCargoItemCommand.CanExecute(null));
+        Assert.False(viewModel.EditCargoItemCommand.CanExecute(null));
+    }
+
     [Fact]
     public async Task EditCargoItem_UpdatesSelectedItemAndTotals()
     {

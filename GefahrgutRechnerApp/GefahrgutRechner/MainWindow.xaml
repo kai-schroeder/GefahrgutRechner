@@ -138,32 +138,16 @@
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="1" VerticalContentAlignment="Center">
-                <TextBox.Text>
-                    <Binding Path="PackageCount" 
-                             UpdateSourceTrigger="PropertyChanged">
-                        <Binding.ValidationRules>
-                            <ExceptionValidationRule/>
-                        </Binding.ValidationRules>
-                    </Binding>
-                </TextBox.Text>
-            </TextBox>
+            <TextBox Grid.Column="1" VerticalContentAlignment="Center"
+                     Text="{Binding PackageCountText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
             <TextBlock Grid.Column="3"
                        Text="Menge je Verpackung (kg/l):"
                        VerticalAlignment="Center"
                        Margin="0,0,10,0"/>
 
-            <TextBox Grid.Column="4" VerticalContentAlignment="Center">
-                <TextBox.Text>
-                    <Binding Path="QuantityPerPackage" 
-                             ConverterCulture="de-DE">
-                        <Binding.ValidationRules>
-                            <ExceptionValidationRule/>
-                        </Binding.ValidationRules>
-                    </Binding>
-                </TextBox.Text>
-            </TextBox>
+            <TextBox Grid.Column="4" VerticalContentAlignment="Center"
+                     Text="{Binding QuantityPerPackageText, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}"/>
 
             <Button Grid.Column="7"
                     Content="Zur Ladung hinzufügen"

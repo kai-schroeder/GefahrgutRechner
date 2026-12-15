@@ -1,8 +1,10 @@
 ﻿using GefahrgutRechner.Commands;
 using GefahrgutRechner.Models;
 using GefahrgutRechner.Services;
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows;
@@ -10,15 +12,16 @@ using System.Windows.Input;
 
 namespace GefahrgutRechner.ViewModels;
 
-public class MainWindowViewModel : INotifyPropertyChanged
+public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
 {
+    private static readonly CultureInfo InputCulture = CultureInfo.GetCultureInfo("de-DE");
     private readonly DangerousGoodsService _dangerousGoodsService;
     private readonly AdrCalculationService _calculationService;
     private string _searchText = string.Empty;
     private DangerousGood? _selectedDangerousGood;
     private CargoItemViewModel? _selectedCargoItem;
-    private int _packageCount = 1;
-    private decimal _quantityPerPackage;
+    private string _packageCountText = "1";
+    private string? _quantityPerPackageText;
     private string? _errorMessage;
     private readonly CargoTextService _cargoTextService;
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
@@ -79,36 +82,84 @@ public class MainWindowViewModel : INotifyPropertyChanged
         }
     }
 
-    public int PackageCount
+    public string PackageCountText
     {
-        get => _packageCount;
+        get => _packageCountText;
         set
         {
-            if (_packageCount == value)
+            if (_packageCountText == value)
                 return;
 
-            _packageCount = value;
-            OnPropertyChanged();
-
-            AddCargoItemCommand.RaiseCanExecuteChanged();
-            EditCargoItemCommand.RaiseCanExecuteChanged();
+            _packageCountText = value;
+            OnInputChanged(nameof(PackageCount));
         }
+    }
+
+    public string? QuantityPerPackageText
+    {
+        get => _quantityPerPackageText;
+        set
+        {
+            if (_quantityPerPackageText == value)
+                return;
+
+            _quantityPerPackageText = value;
+            OnInputChanged(nameof(QuantityPerPackage));
+        }
+    }
+
+    public int PackageCount
+    {
+        get => int.TryParse(PackageCountText.AsSpan().Trim(), NumberStyles.None, InputCulture, out var count)
+            ? count : 0;
+        set => PackageCountText = value.ToString(InputCulture);
     }
 
     public decimal QuantityPerPackage
     {
-        get => _quantityPerPackage;
-        set
+        get
         {
-            if (_quantityPerPackage == value)
-                return;
+            var text = QuantityPerPackageText.AsSpan().Trim();
+            if (text.IsEmpty || !char.IsAsciiDigit(text[0]) || !char.IsAsciiDigit(text[^1]))
+                return 0;
 
-            _quantityPerPackage = value;
-            OnPropertyChanged();
-
-            AddCargoItemCommand.RaiseCanExecuteChanged();
-            EditCargoItemCommand.RaiseCanExecuteChanged();
+            return decimal.TryParse(text, NumberStyles.AllowDecimalPoint, InputCulture, out var quantity)
+                ? quantity : 0;
         }
+        set => QuantityPerPackageText = value.ToString(InputCulture);
+    }
+
+    private string? PackageCountError => PackageCount > 0
+        ? null : "Bitte eine ganze Anzahl größer als 0 eingeben.";
+
+    // Nach dem Start und dem Hinzufügen ist die Menge noch unberührt.
+    private string? QuantityError => QuantityPerPackageText is null || QuantityPerPackage > 0
+        ? null : "Bitte eine Menge größer als 0 ohne Tausendertrennzeichen eingeben, z. B. 1,5.";
+
+    public bool HasErrors => PackageCountError is not null || QuantityError is not null;
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+
+    public IEnumerable GetErrors(string? propertyName)
+    {
+        var error = propertyName switch
+        {
+            nameof(PackageCountText) => PackageCountError,
+            nameof(QuantityPerPackageText) => QuantityError,
+            _ => null
+        };
+        return error is null ? Array.Empty<string>() : new[] { error };
+    }
+
+    private void OnInputChanged(string numericProperty, [CallerMemberName] string textProperty = "")
+    {
+        _errorMessage = null;
+        OnPropertyChanged(textProperty);
+        OnPropertyChanged(numericProperty);
+        OnPropertyChanged(nameof(ErrorMessage));
+        OnPropertyChanged(nameof(HasErrors));
+        ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(textProperty));
+        AddCargoItemCommand.RaiseCanExecuteChanged();
+        EditCargoItemCommand.RaiseCanExecuteChanged();
     }
 
     public decimal TotalPoints =>
@@ -232,7 +283,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
             UpdateCalculatedProperties();
 
             PackageCount = 1;
-            QuantityPerPackage = 0;
+            QuantityPerPackageText = null;
         }
         catch (InvalidOperationException ex)
         {
@@ -291,7 +342,7 @@ public class MainWindowViewModel : INotifyPropertyChanged
 
     public string? ErrorMessage
     {
-        get => _errorMessage;
+        get => _errorMessage ?? PackageCountError ?? QuantityError;
         set
         {
             if (_errorMessage == value)
