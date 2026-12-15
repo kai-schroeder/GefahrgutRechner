@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Configuration;
 using System.Data;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 
 namespace GefahrgutRechner
@@ -18,7 +19,7 @@ namespace GefahrgutRechner
     /// </summary>
     public partial class App : Application
     {
-        public static ServiceProvider ServiceProvider { get; private set; } = null;
+        public static ServiceProvider ServiceProvider { get; private set; } = null!;
         private IServiceScope? _appScope;
 
         public App()
@@ -31,6 +32,13 @@ namespace GefahrgutRechner
             services.AddScoped<BamDataImporter>();
 
             services.AddScoped<BamDatabaseInitializer>();
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton(_ => new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            {
+                Timeout = TimeSpan.FromSeconds(30),
+                MaxResponseContentBufferSize = 16 * 1024 * 1024
+            });
+            services.AddSingleton<BamDownloadService>();
 
             services.AddScoped<DangerousGoodsService>();
 
@@ -56,24 +64,23 @@ namespace GefahrgutRechner
             var initializer = _appScope.ServiceProvider
                 .GetRequiredService<BamDatabaseInitializer>();
 
-            var bamFilePath = Path.Combine(
-                AppContext.BaseDirectory,
-                "DataImport",
-                "ADR25_csv.txt");
-
-            if (!File.Exists(bamFilePath))
+            try
+            {
+                var warning = await initializer.InitializeAsync(Path.Combine(AppContext.BaseDirectory, "DataImport"));
+                if (warning != null)
+                    MessageBox.Show(warning, "BAM-Datenstand", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            catch (Exception ex)
             {
                 MessageBox.Show(
-                    $"Die BAM-Datendatei wurde nicht gefunden:\n{bamFilePath}",
-                    "Datei fehlt",
+                    $"Die BAM-Daten konnten nicht geladen werden.\n{ex.Message}",
+                    "Fehler beim Start",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
 
                 Shutdown();
                 return;
             }
-
-            await initializer.InitializeAsync(bamFilePath);
 
             var mainWindow = _appScope.ServiceProvider
                 .GetRequiredService<MainWindow>();
@@ -84,6 +91,7 @@ namespace GefahrgutRechner
         protected override void OnExit(ExitEventArgs e)
         {
             _appScope?.Dispose();
+            ServiceProvider.Dispose();
 
             base.OnExit(e);
         }

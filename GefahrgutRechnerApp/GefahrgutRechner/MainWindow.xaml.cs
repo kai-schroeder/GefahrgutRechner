@@ -1,14 +1,9 @@
 ﻿using GefahrgutRechner.ViewModels;
-using System.Text;
+using GefahrgutRechner.Import;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace GefahrgutRechner
 {
@@ -17,11 +12,88 @@ namespace GefahrgutRechner
     /// </summary>
     public partial class MainWindow : Window
     {
-        public MainWindow(MainWindowViewModel viewModel)
+        private readonly BamDatabaseInitializer _bam;
+        private readonly BamDownloadService _download;
+
+        public MainWindow(MainWindowViewModel viewModel, BamDatabaseInitializer bam, BamDownloadService download)
         {
             InitializeComponent();
 
             DataContext = viewModel;
+            _bam = bam;
+            _download = download;
+            ShowBamStatus();
+        }
+
+        private void ShowBamStatus()
+        {
+            var data = _bam.Current;
+            BamStatus.Text = $"ADR {data.AdrYear} · {data.RecordCount} Datensätze";
+            BamStatus.ToolTip = $"Import am {data.ImportedAtUtc:dd.MM.yyyy HH:mm} UTC\n" +
+                $"SHA-256 der CSV (lokal berechnet)\n{data.CsvSha256}";
+        }
+
+        private async void CheckBam_Click(object sender, RoutedEventArgs e)
+        {
+            CheckBamButton.IsEnabled = false;
+            BamStatus.Text = "BAM-Download wird geprüft …";
+            try
+            {
+                var candidate = await _download.DownloadAsync();
+                if (!IsLoaded)
+                    return;
+
+                var viewModel = (MainWindowViewModel)DataContext;
+                var reason = _bam.GetUpdateBlockReason(candidate);
+                if (reason == null && viewModel.CargoItems.Count != 0)
+                    reason = "Bitte die aktuelle Ladung abschließen und bei leerer Ladung erneut prüfen.";
+
+                var info = $"BAM-Download für ADR {candidate.AdrYear} mit {candidate.RecordCount} Datensätzen.\n" +
+                    $"Aktiv ist ADR {_bam.Current.AdrYear} mit {_bam.Current.RecordCount} Datensätzen.\n\n";
+                if (candidate.MissingFactorCount > 0)
+                    info += $"Im Download fehlt bei {candidate.MissingFactorCount} Einträgen der Kategorien 1 bis 3 " +
+                            "der Multiplikator. Diese Einträge sind nicht berechenbar.\n\n";
+
+                if (reason != null)
+                {
+                    MessageBox.Show(this, info + reason, "BAM-Datenstand", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+
+                if (MessageBox.Show(this, info + "Die CSV-Datei hat sich geändert. Lokale Stammdaten ersetzen?",
+                    "BAM-Aktualisierung", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                    MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+
+                IsEnabled = false;
+                BamStatus.Text = "BAM-Daten werden übernommen …";
+                await _bam.InstallAsync(candidate);
+                viewModel.SelectedDangerousGood = null;
+                viewModel.SearchResults.Clear();
+                IsEnabled = true;
+                MessageBox.Show(this, $"ADR {candidate.AdrYear} wurde übernommen. Bitte die Suche erneut starten.",
+                    "BAM-Aktualisierung", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                if (!IsLoaded)
+                    return;
+                IsEnabled = true;
+                string message = ex switch
+                {
+                    OperationCanceledException => "Die Zeit für den BAM-Download ist abgelaufen.",
+                    HttpRequestException => "BAM-Download fehlgeschlagen. Bitte die Verbindung prüfen und erneut versuchen.",
+                    CsvHelper.CsvHelperException => "Das Format der BAM-Tabelle ist ungültig.",
+                    _ => ex.Message
+                };
+                MessageBox.Show(this, message, "BAM-Aktualisierung fehlgeschlagen", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsEnabled = true;
+                CheckBamButton.IsEnabled = true;
+                ShowBamStatus();
+            }
         }
 
         private void SelectionGrid_PreviewKeyDown(object sender, KeyEventArgs e)

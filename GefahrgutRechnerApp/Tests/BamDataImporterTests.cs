@@ -27,7 +27,8 @@ public class BamDataImporterTests
 
         await context.Database.EnsureCreatedAsync();
 
-        var tempFile = Path.GetTempFileName();
+        var directory = Directory.CreateTempSubdirectory();
+        var tempFile = Path.Combine(directory.FullName, "ADR25_csv.txt");
 
         try
         {
@@ -70,6 +71,7 @@ public class BamDataImporterTests
         finally
         {
             File.Delete(tempFile);
+            directory.Delete();
         }
     }
 }

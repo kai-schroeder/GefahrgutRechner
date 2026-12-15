@@ -41,8 +41,8 @@ public class CargoTextService
             builder.AppendLine(
                 $"UN {group.Key.UnNumber} - {group.Key.Name} " +
                 $"(Kategorie {group.Key.TransportCategory}): " +
-                $"{FormatNumber(totalQuantity)} kg/l " +
-                $"({FormatNumber(groupPoints)} Punkte)");
+                $"{NumberDisplay.Format(totalQuantity)} kg/l " +
+                $"({NumberDisplay.Format(groupPoints)} Punkte)");
         }
 
         builder.AppendLine();
@@ -57,8 +57,8 @@ public class CargoTextService
 
             builder.AppendLine(
                 $"Beförderungskategorie {category.TransportCategory}: " +
-                $"{FormatNumber(totalQuantity)} kg/l " +
-                $"({FormatNumber(category.Points)} Punkte)");
+                $"{NumberDisplay.Format(totalQuantity)} kg/l " +
+                $"({NumberDisplay.Format(category.Points)} Punkte)");
         }
 
         builder.AppendLine();
@@ -67,13 +67,9 @@ public class CargoTextService
             isWithinLimit ? "≤ 1000" : "> 1000";
 
         builder.AppendLine(
-            $"Gesamtsumme: {FormatNumber(totalPoints)} Punkte ({comparison}).");
+            $"Gesamtsumme: {NumberDisplay.Format(totalPoints)} Punkte ({comparison}).");
 
         return builder.ToString();
     }
 
-    private static string FormatNumber(decimal value)
-    {
-        return value.ToString("0.##");
-    }
 }

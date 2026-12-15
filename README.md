@@ -547,28 +547,18 @@ Die Berechnungslogik bleibt damit von EF Core und der Benutzeroberfläche unabh�
 
 # BAM-Datenimport
 
-Der Import der BAM-Daten wird als eigener Bestandteil der Anwendung betrachtet.
+Das Hauptfenster zeigt die aktive ADR-Ausgabe und die Zahl der Datensätze an. Der Tooltip enthält den Importzeitpunkt in UTC und die lokal berechnete SHA-256-Prüfsumme der Tabelle.
 
-```text
-BAM CSV / Excel
-       │
-       ▼
-BamDataImporter
-       │
-       ▼
-Validierung
-       │
-       ▼
-Transformation
-       │
-       ▼
-Entity Framework Core
-       │
-       ▼
-SQLite
-```
+## Aktualisierung über die BAM
 
-Dadurch lassen sich spätere ADR-Versionen ebenfalls importieren.
+1. **BAM-Updates prüfen** lädt das [ADR-Archiv im UN-Nummern-System](https://tes.bam.de/fileadmin/TES/DE/Downloads/dgg-daten-adr-un.zip) über HTTPS. Es werden keine Suchbegriffe oder Ladungsdaten übertragen.
+2. Die Anwendung liest die tabulatorgetrennte Tabelle direkt aus dem ZIP und vergleicht ADR-Jahr und SHA-256 der CSV mit dem installierten Stand. Eine neue ZIP-Verpackung allein löst kein Update aus. Die Prüfsumme dient dem lokalen Vergleich. Auf der [Downloadseite der BAM](https://tes.bam.de/datenbank-gefahrgut/produkte/gefahrgutdatenservice) war am 15.12.2026 keine separate kryptografische Prüfsumme angegeben.
+3. Ein geänderter Stand kann bei leerer Ladung nach Bestätigung übernommen werden. Eine künftige ADR-Ausgabe wird bis zum 1. Januar ihres Ausgabejahres nur angezeigt. Danach erneut prüfen. Die BAM nennt für [Version 16.0](https://tes.bam.de/datenbank-gefahrgut/aktuelles) den 01.01.2027.
+4. Die Anwendung prüft unter anderem Spalten, UN-Nummern, laufende Nummern und die Plausibilität des Umfangs. Sie speichert Stammdaten und Importinformationen in einer SQLite-Transaktion. Nach erfolgreicher Übernahme die Suche erneut starten. Für Positionen ohne Multiplikator bleibt die Berechnung gesperrt.
+
+## Start ohne Internet
+
+Beim Start prüft die Anwendung nur das lokale Verzeichnis `DataImport`. Sie berücksichtigt die jüngste bereits anwendbare Datei im Format `ADRJJ_csv.txt`, etwa `ADR25_csv.txt`. Bei der ersten Migration ohne Importinformationen wird der Bestand aus der mitgelieferten Tabelle neu aufgebaut. Geänderte Dateien oder eine abweichende Datensatzanzahl lösen einen erneuten Import aus. Eine ältere oder gleichjährige mitgelieferte Ausgabe überschreibt kein installiertes Online-Update.
 
 ---
 
@@ -722,12 +712,9 @@ Die fachliche ADR-Logik wird vor der Implementierung anhand der zugrunde liegend
 
 # Datenquelle
 
-Die Gefahrgut-Stammdaten basieren auf Daten der:
+Quelle: Bundesanstalt für Materialforschung und -prüfung (BAM) – Datenbank GEFAHRGUT - URL: [tes.bam.de/datenbank-gefahrgut](https://tes.bam.de/datenbank-gefahrgut)
 
-**Bundesanstalt für Materialforschung und -prüfung (BAM)**
-Datenbank GEFAHRGUT / UN-Nummern-System / ADR
-
-Die jeweilige Datenquelle und ADR-Version sollen innerhalb des Projekts nachvollziehbar dokumentiert werden.
+[ADR-Datensatz im UN-Nummern-System](https://tes.bam.de/fileadmin/TES/DE/Downloads/dgg-daten-adr-un.zip) unter der [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Für die Anwendung wird eine Auswahl der Spalten aufbereitet und in SQLite gespeichert. Es gelten die [Nutzungshinweise der BAM](https://tes.bam.de/datenbank-gefahrgut/rechtliche-hinweise).
 
 ---
 

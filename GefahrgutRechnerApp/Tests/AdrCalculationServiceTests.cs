@@ -258,6 +258,23 @@ public class AdrCalculationServiceTests
     }
 
     [Theory]
+    [InlineData("1000,001", "> 1000")]
+    [InlineData("999,9999", "≤ 1000")]
+    [InlineData("0,0000000000000000000000000001", "≤ 1000")]
+    public void CargoText_PreservesPrecision(string input, string comparison)
+    {
+        var viewModel = CreateViewModel();
+        var item = CreateCargoItem(3, 1, 1, decimal.Parse(input, System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
+        viewModel.CargoItems.Add(new CargoItemViewModel(item, _service));
+
+        var text = viewModel.CreateCargoText();
+        Assert.Contains($"{input} kg/l ({input} Punkte)", text);
+        Assert.Contains($"Beförderungskategorie 3: {input} kg/l ({input} Punkte)", text);
+        Assert.Contains($"Gesamtsumme: {input} Punkte ({comparison}).", text);
+        Assert.Equal($"{input} / 1000 Punkte", viewModel.LimitStatus);
+    }
+
+    [Theory]
     [InlineData(1000, "≤ 1000")]
     [InlineData(1001, "> 1000")]
     public void CreateCargoText_ShowsCorrectLimitComparison(

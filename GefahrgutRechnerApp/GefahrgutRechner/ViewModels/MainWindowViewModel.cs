@@ -178,10 +178,7 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
         _calculationService.IsWithinLimit(
             CargoItems.Select(x => x.CargoItem));
 
-    public string LimitStatus =>
-        IsWithinLimit
-            ? $"{TotalPoints} / 1000 Punkte"
-            : $"{TotalPoints} / 1000 Punkte";
+    public string LimitStatus => $"{NumberDisplay.Format(TotalPoints)} / 1000 Punkte";
 
     public AsyncRelayCommand SearchCommand { get; }
     public AsyncRelayCommand AddCargoItemCommand { get; }
@@ -436,10 +433,4 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
             IsWithinLimit);
     }
 
-    private static string FormatNumber(decimal value)
-    {
-        return value.ToString("0.##");
-    }
-
-    
 }

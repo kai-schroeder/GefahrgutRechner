@@ -4,7 +4,9 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:viewModels="clr-namespace:GefahrgutRechner.ViewModels"
+        xmlns:services="clr-namespace:GefahrgutRechner.Services"
         mc:Ignorable="d"
+        Language="de-DE"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=False}"
         Title="GefahrgutRechner"
         Height="750"
@@ -37,10 +39,14 @@
         <!-- Suche -->
         <StackPanel Grid.Row="0">
 
-            <TextBlock Text="Gefahrgut suchen"
-                       FontSize="24"
-                       FontWeight="SemiBold"
-                       Margin="0,0,0,15"/>
+            <DockPanel Margin="0,0,0,15">
+                <Button DockPanel.Dock="Right" x:Name="CheckBamButton"
+                        Content="BAM-Updates prüfen" Click="CheckBam_Click" Padding="12,4"
+                        ToolTip="ADR-Tabelle von tes.bam.de herunterladen und mit dem lokalen Stand vergleichen"/>
+                <TextBlock DockPanel.Dock="Right" x:Name="BamStatus"
+                           VerticalAlignment="Center" Margin="12,0"/>
+                <TextBlock Text="Gefahrgut suchen" FontSize="24" FontWeight="SemiBold"/>
+            </DockPanel>
 
             <DockPanel>
 
@@ -262,11 +268,11 @@
                                     Width="60"/>
 
                 <DataGridTextColumn Header="Menge je Verpackung"
-                                    Binding="{Binding QuantityPerPackage, StringFormat=N2}"
+                                    Binding="{Binding QuantityPerPackage, StringFormat={x:Static services:NumberDisplay.Pattern}}"
                                     Width="140"/>
 
                 <DataGridTextColumn Header="Gesamtmenge"
-                                    Binding="{Binding TotalQuantity, StringFormat=N2}"
+                                    Binding="{Binding TotalQuantity, StringFormat={x:Static services:NumberDisplay.Pattern}}"
                                     Width="110"/>
 
                 <DataGridTextColumn Header="Faktor"
@@ -274,7 +280,7 @@
                                     Width="60"/>
 
                 <DataGridTextColumn Header="Punkte"
-                                    Binding="{Binding Points, StringFormat=N2}"
+                                    Binding="{Binding Points, StringFormat={x:Static services:NumberDisplay.Pattern}}"
                                     Width="85"/>
 
             </DataGrid.Columns>
@@ -325,7 +331,7 @@
                             <Run Text="Kategorie "/>
                             <Run Text="{Binding TransportCategory}"/>
                             <Run Text=": "/>
-                            <Run Text="{Binding Points}"/>
+                            <Run Text="{Binding Points, StringFormat={x:Static services:NumberDisplay.Pattern}}"/>
                             <Run Text=" Punkte"/>
                         </TextBlock>
                     </DataTemplate>
@@ -334,10 +340,13 @@
             
             <Separator Margin="0,5"/>
 
-            <TextBlock Text="{Binding TotalPoints, StringFormat=Gesamt: {0} Punkte}"
-                       FontSize="18"
+            <TextBlock FontSize="18"
                        FontWeight="Bold"
-                       TextAlignment="Left"/>
+                       TextAlignment="Left">
+                <Run Text="Gesamt:"/>
+                <Run Text="{Binding TotalPoints, Mode=OneWay, StringFormat={x:Static services:NumberDisplay.Pattern}}"/>
+                <Run Text="Punkte"/>
+            </TextBlock>
             <TextBlock Text="{Binding LimitStatus}"
                        FontSize="18"
                        FontWeight="Bold"

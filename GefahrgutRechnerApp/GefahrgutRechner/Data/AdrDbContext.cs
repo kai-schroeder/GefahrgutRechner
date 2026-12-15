@@ -12,6 +12,8 @@ namespace GefahrgutRechner.Data
         public DbSet<DangerousGood> DangerousGoods =>
             Set<DangerousGood>();
 
+        public DbSet<BamImport> BamImports => Set<BamImport>();
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

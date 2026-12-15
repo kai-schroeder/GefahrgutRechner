@@ -1,109 +1,63 @@
-﻿using CsvHelper;
-using CsvHelper.Configuration;
 using GefahrgutRechner.Data;
 using GefahrgutRechner.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Globalization;
 using System.IO;
-using System.Text;
 
 namespace GefahrgutRechner.Import;
 
-public class BamDataImporter
+public class BamDataImporter(AdrDbContext dbContext)
 {
-    private readonly AdrDbContext _dbContext;
-
-    public BamDataImporter(AdrDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
-
-
-    public async Task EnsureBamDataImportedAsync(string filePath)
-    {
-        if (await _dbContext.DangerousGoods.AnyAsync())
-        {
-            return;
-        }
-
-        await ImportAsync(filePath);
-    }
-
     public async Task<int> ImportAsync(string filePath)
     {
-        if (!File.Exists(filePath))
-        {
-            throw new FileNotFoundException(
-                "BAM-Datendatei wurde nicht gefunden.",
-                filePath);
-        }
-
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
-        var encoding = Encoding.GetEncoding(1252);
-
-        using var reader = new StreamReader(filePath, encoding);
-
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            Delimiter = "\t",
-            HeaderValidated = null,
-            MissingFieldFound = null,
-            BadDataFound = null
-        };
-
-        using var csv = new CsvReader(reader, config);
-
-        var records = csv.GetRecords<BamAdrRecord>();
-
-        var dangerousGoods = new List<DangerousGood>();
-
-        foreach (var record in records)
-        {
-            if (string.IsNullOrWhiteSpace(record.UnNumber))
-            {
-                continue;
-            }
-
-            var dangerousGood = new DangerousGood
-            {
-                UnNumber = record.UnNumber.Trim(),
-                SequenceNumber = record.SequenceNumber,
-                Name = string.IsNullOrWhiteSpace(record.Name) ? null : record.Name.Trim(),
-                Specification = record.Specification?.Trim(),
-                HazardClass = record.HazardClass?.Trim(),
-                ClassificationCode =
-                    record.ClassificationCode?.Trim(),
-                PackingGroup = record.PackingGroup?.Trim(),
-
-                TransportCategory =
-                    ParseTransportCategory(
-                        record.TransportCategory),
-
-                CalculationFactor =
-                    record.CalculationFactor,
-
-                AdrVersion = "2025"
-            };
-
-            dangerousGoods.Add(dangerousGood);
-        }
-
-        _dbContext.DangerousGoods.AddRange(dangerousGoods);
-
-        await _dbContext.SaveChangesAsync();
-
-        return dangerousGoods.Count;
+        var data = await BamDataset.ReadFileAsync(filePath);
+        var result = await ReplaceAsync(data, DateTime.Today);
+        return result.RecordCount;
     }
 
-    private static int? ParseTransportCategory(string? value)
+    internal async Task<BamImport> ReplaceAsync(BamDataset data, DateTime today)
     {
-        if (int.TryParse(value, out var category))
-        {
-            return category;
-        }
+        if (dbContext.ChangeTracker.HasChanges())
+            throw new InvalidOperationException("Es gibt noch nicht gespeicherte Änderungen.");
 
-        return null;
+        // Auch vor einem erneuten Versuch dürfen keine alten Entitäten mit denselben IDs angehängt sein.
+        dbContext.ChangeTracker.Clear();
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        var current = await dbContext.BamImports.AsNoTracking().SingleOrDefaultAsync();
+        if (current != null)
+            data.ValidateCompleteness();
+
+        if (data.AdrYear > today.Year || data.AdrYear < current?.AdrYear ||
+            (current?.AdrYear == data.AdrYear && current.FromDownload && !data.FromDownload &&
+             current.CsvSha256 != data.CsvSha256) ||
+            (current?.AdrYear == data.AdrYear && data.LastModifiedUtc < current.LastModifiedUtc))
+            throw new InvalidDataException("Dieser Datenstand darf den aktiven Bestand nicht ersetzen.");
+
+        var metadata = new BamImport
+        {
+            AdrYear = data.AdrYear,
+            CsvSha256 = data.CsvSha256,
+            RecordCount = data.RecordCount,
+            ImportedAtUtc = DateTime.UtcNow,
+            FromDownload = data.FromDownload,
+            LastModifiedUtc = data.LastModifiedUtc
+        };
+
+        try
+        {
+            await dbContext.DangerousGoods.ExecuteDeleteAsync();
+            dbContext.DangerousGoods.AddRange(data.Goods);
+            if (current is null)
+                dbContext.BamImports.Add(metadata);
+            else
+                dbContext.BamImports.Update(metadata);
+
+            await dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return metadata;
+        }
+        finally
+        {
+            dbContext.ChangeTracker.Clear();
+        }
     }
 }
