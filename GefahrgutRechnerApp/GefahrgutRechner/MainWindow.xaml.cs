@@ -68,8 +68,7 @@ namespace GefahrgutRechner
                 IsEnabled = false;
                 BamStatus.Text = "BAM-Daten werden übernommen …";
                 await _bam.InstallAsync(candidate);
-                viewModel.SelectedDangerousGood = null;
-                viewModel.SearchResults.Clear();
+                viewModel.ClearSearchResults();
                 IsEnabled = true;
                 MessageBox.Show(this, $"ADR {candidate.AdrYear} wurde übernommen. Bitte die Suche erneut starten.",
                     "BAM-Aktualisierung", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -93,6 +92,22 @@ namespace GefahrgutRechner
                 IsEnabled = true;
                 CheckBamButton.IsEnabled = true;
                 ShowBamStatus();
+            }
+        }
+
+        private void Input_Pasting(object sender, DataObjectPastingEventArgs e)
+        {
+            if (e.OriginalSource is not TextBox box || box.MaxLength == 0 ||
+                e.DataObject.GetData(e.FormatToApply) is not string text)
+                return;
+
+            // WPF würde sonst z. B. eine zu lange Menge stillschweigend kürzen.
+            if (text.Length > box.MaxLength - box.Text.Length + box.SelectionLength)
+            {
+                e.CancelCommand();
+                if (IsVisible)
+                    MessageBox.Show(this, $"Die Eingabe darf höchstens {box.MaxLength} Zeichen enthalten.",
+                        "Einfügen nicht möglich", MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
 

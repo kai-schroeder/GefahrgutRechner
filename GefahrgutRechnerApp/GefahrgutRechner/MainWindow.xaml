@@ -9,10 +9,16 @@
         Language="de-DE"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=False}"
         Title="GefahrgutRechner"
+        DataObject.Pasting="Input_Pasting"
         Height="750"
         Width="1100">
 
     <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="MaxLength" Value="10"/>
+            <Setter Property="ToolTip" Value="Maximal 10 Zeichen"/>
+        </Style>
+
         <Style x:Key="VariantText" TargetType="TextBlock">
             <Setter Property="Margin" Value="2,0"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -60,7 +66,7 @@
                             Margin="10,0,0,0"
                             DockPanel.Dock="Right"/>
 
-                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              Height="32"
                              VerticalContentAlignment="Center">
                         <TextBox.InputBindings>
@@ -124,6 +130,11 @@
                 </DataGrid.Columns>
 
             </DataGrid>
+
+            <TextBlock Grid.Row="2" Text="{Binding SearchMessage}"
+                       IsHitTestVisible="False" AutomationProperties.LiveSetting="Polite"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Margin="0,20,0,0" FontSize="14" FontWeight="SemiBold"/>
 
             <Border Grid.Row="4" BorderBrush="LightGray" BorderThickness="1" Padding="8">
                 <ScrollViewer MaxHeight="98" VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -325,6 +336,18 @@
                                 Height="32"
                                 Margin="10,0,0,0"/>
                     </StackPanel>
+                    <TextBlock Text="{Binding CopyMessage}" AutomationProperties.LiveSetting="Polite"
+                               FontWeight="SemiBold" Margin="0,4,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <ItemsControl ItemsSource="{Binding CategorySummaries}" Margin="0,6,0,0">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

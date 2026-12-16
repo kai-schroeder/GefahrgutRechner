@@ -6,7 +6,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 
@@ -24,9 +24,31 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
     private string? _quantityPerPackageText;
     private string? _errorMessage;
     private readonly CargoTextService _cargoTextService;
+    private readonly Action<string> _copyToClipboard;
+    private int _copyMessageVersion;
     public ObservableCollection<DangerousGood> SearchResults { get; } = [];
     public ObservableCollection<CargoItemViewModel> CargoItems { get; } = [];
     public AsyncRelayCommand CopyCargoTextCommand { get; }
+
+    public string? SearchMessage
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string? CopyMessage
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
 
     public string SearchText
     {
@@ -37,6 +59,7 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
                 return;
 
             _searchText = value;
+            SearchMessage = null;
             OnPropertyChanged();
 
             SearchCommand.RaiseCanExecuteChanged();
@@ -190,11 +213,13 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
     public MainWindowViewModel(
         DangerousGoodsService dangerousGoodsService,
         AdrCalculationService calculationService,
-        CargoTextService cargoTextService)
+        CargoTextService cargoTextService,
+        Action<string>? copyToClipboard = null)
     {
         _dangerousGoodsService = dangerousGoodsService;
         _calculationService = calculationService;
         _cargoTextService = cargoTextService;
+        _copyToClipboard = copyToClipboard ?? Clipboard.SetText;
 
         SearchCommand = new AsyncRelayCommand(SearchAsync, () => !string.IsNullOrWhiteSpace(SearchText));
 
@@ -216,25 +241,29 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
 
     }
 
+    public void ClearSearchResults()
+    {
+        SearchMessage = null;
+        SelectedDangerousGood = null;
+        SearchResults.Clear();
+    }
+
     private async Task SearchAsync()
     {
-        SearchResults.Clear();
-
-        if (string.IsNullOrWhiteSpace(SearchText))
+        ClearSearchResults();
+        var term = SearchText;
+        if (string.IsNullOrWhiteSpace(term))
             return;
 
-        List<DangerousGood> results;
+        var results = IsUnNumber(term)
+            ? await _dangerousGoodsService.SearchByUnNumberAsync(term)
+            : await _dangerousGoodsService.SearchByNameAsync(term);
 
-        if (IsUnNumber(SearchText))
-        {
-            results = await _dangerousGoodsService
-                .SearchByUnNumberAsync(SearchText);
-        }
-        else
-        {
-            results = await _dangerousGoodsService
-                .SearchByNameAsync(SearchText);
-        }
+        if (SearchText != term)
+            return;
+
+        if (results.Count == 0)
+            SearchMessage = $"Kein Gefahrgut für „{term.Trim()}“ gefunden.";
 
         foreach (var result in results)
         {
@@ -312,6 +341,7 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
 
     private void UpdateCalculatedProperties()
     {
+        CopyMessage = null;
         OnPropertyChanged(nameof(CategorySummaries));
         OnPropertyChanged(nameof(TotalPoints));
         OnPropertyChanged(nameof(IsWithinLimit));
@@ -418,17 +448,32 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
             return Task.CompletedTask;
 
         var text = CreateCargoText();
-
-        Clipboard.SetText(text);
+        var version = ++_copyMessageVersion;
+        try
+        {
+            _copyToClipboard(text);
+            CopyMessage = "Ladungstext in die Zwischenablage kopiert.";
+            _ = ClearCopyMessageAsync(version);
+        }
+        catch (Exception ex) when (ex is ExternalException or InvalidOperationException)
+        {
+            CopyMessage = "Kopieren fehlgeschlagen. Bitte erneut versuchen.";
+        }
 
         return Task.CompletedTask;
+    }
+
+    private async Task ClearCopyMessageAsync(int version)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        if (version == _copyMessageVersion)
+            CopyMessage = null;
     }
 
     public string CreateCargoText()
     {
         return _cargoTextService.CreateCargoText(
             CargoItems,
-            CategorySummaries,
             TotalPoints,
             IsWithinLimit);
     }

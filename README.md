@@ -671,14 +671,13 @@ Diese Fälle müssen vor einer produktiven Nutzung fachlich geprüft werden.
 
 ## Phase 7 – Tests
 
-Geplant sind insbesondere Unit-Tests für:
+Unter Windows mit dem .NET-10-SDK lässt sich die komplette Testsuite direkt nach dem Klonen aus dem Stammverzeichnis starten.
 
-* Mengenberechnung
-* Punkteberechnung
-* Kategorie-Summen
-* Gesamtpunktzahl
-* Sonderfälle
-* Eingabevalidierung
+```powershell
+dotnet test GefahrgutRechnerApp/GefahrgutRechnerApp.slnx
+```
+
+Der Integrationstest verwendet die versionierte Datei [ADR25_csv.txt](GefahrgutRechnerApp/GefahrgutRechner/DataImport/ADR25_csv.txt). Beim Build kopiert das Anwendungsprojekt die Tabelle über die Projektreferenz in das Verzeichnis `DataImport` der Testausgabe. Die Update-Tests erzeugen die benötigten ZIP-Archive im Arbeitsspeicher. Ein manueller BAM-Download oder ein lokaler Ordner `Tests/TestData` ist dafür nicht erforderlich.
 
 ---
 

@@ -255,6 +255,8 @@ public class AdrCalculationServiceTests
         Assert.Contains(
             "UN 1090 - ACETON (Kategorie 3): 20 kg/l (20 Punkte)",
             text);
+
+        Assert.DoesNotContain("Beförderungskategorie", text);
     }
 
     [Theory]
@@ -269,7 +271,6 @@ public class AdrCalculationServiceTests
 
         var text = viewModel.CreateCargoText();
         Assert.Contains($"{input} kg/l ({input} Punkte)", text);
-        Assert.Contains($"Beförderungskategorie 3: {input} kg/l ({input} Punkte)", text);
         Assert.Contains($"Gesamtsumme: {input} Punkte ({comparison}).", text);
         Assert.Equal($"{input} / 1000 Punkte", viewModel.LimitStatus);
     }

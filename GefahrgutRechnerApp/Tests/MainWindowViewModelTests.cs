@@ -496,7 +496,7 @@ public class MainWindowViewModelTests
             viewModel.ErrorMessage);
     }
 
-    public static MainWindowViewModel CreateViewModel()
+    public static MainWindowViewModel CreateViewModel(Action<string>? copyToClipboard = null)
     {
         var connection =
             new SqliteConnection("DataSource=:memory:");
@@ -519,8 +519,9 @@ public class MainWindowViewModelTests
 
         return new MainWindowViewModel(
             dangerousGoodsService,
-            calculationService, 
-            cargoTextService);
+            calculationService,
+            cargoTextService,
+            copyToClipboard);
     }
 
     private static DangerousGood CreateDangerousGood()
@@ -794,6 +795,23 @@ public class MainWindowViewModelTests
         Assert.Same(nextGood, viewModel.CargoItems[1].CargoItem.DangerousGood);
     }
 
+    [Theory]
+    [InlineData("9999")]
+    [InlineData("Unbekannt")]
+    public void Search_NoMatch_ShowsMessageUntilInputChanges(string term)
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SearchText = term;
+        Assert.Null(viewModel.SearchMessage);
+
+        viewModel.SearchCommand.Execute(null);
+
+        Assert.Empty(viewModel.SearchResults);
+        Assert.Equal($"Kein Gefahrgut für „{term}“ gefunden.", viewModel.SearchMessage);
+        viewModel.SearchText = "1090";
+        Assert.Null(viewModel.SearchMessage);
+    }
+
     [Fact]
     public void SearchCommand_WithoutSearchText_CannotExecute()
     {
@@ -955,9 +973,44 @@ public class MainWindowViewModelTests
 
         var text = viewModel.CreateCargoText();
 
+        Assert.StartsWith("Beförderung gemäß Unterabschnitt 1.1.3.6 ADR.", text);
+
         Assert.Contains(
             "UN 1978 - PROPAN (Kategorie 2): 44 kg/l (132 Punkte)",
             text);
+    }
+
+    [Fact]
+    public void CopyCargoText_ConfirmsSuccessfulCopyUntilCargoChanges()
+    {
+        string? copied = null;
+        var viewModel = CreateViewModel(text => copied = text);
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.QuantityPerPackage = 10;
+        viewModel.AddCargoItemCommand.Execute(null);
+        Assert.Null(viewModel.CopyMessage);
+
+        viewModel.CopyCargoTextCommand.Execute(null);
+
+        Assert.Equal(viewModel.CreateCargoText(), copied);
+        Assert.Equal("Ladungstext in die Zwischenablage kopiert.", viewModel.CopyMessage);
+        viewModel.SelectedCargoItem = Assert.Single(viewModel.CargoItems);
+        viewModel.RemoveCargoItemCommand.Execute(null);
+        Assert.Null(viewModel.CopyMessage);
+    }
+
+    [Fact]
+    public void CopyCargoText_WhenClipboardBusy_ReportsFailureAndAllowsRetry()
+    {
+        var viewModel = CreateViewModel(_ => throw new System.Runtime.InteropServices.COMException());
+        viewModel.SelectedDangerousGood = CreateDangerousGood();
+        viewModel.QuantityPerPackage = 10;
+        viewModel.AddCargoItemCommand.Execute(null);
+
+        viewModel.CopyCargoTextCommand.Execute(null);
+
+        Assert.Contains("fehlgeschlagen", viewModel.CopyMessage);
+        Assert.True(viewModel.CopyCargoTextCommand.CanExecute(null));
     }
 
     [Fact]
@@ -1036,16 +1089,14 @@ public class MainWindowViewModelTests
 
         var text = viewModel.CreateCargoText();
 
-        Assert.Contains(
+        var expected = string.Join(Environment.NewLine,
+            "Beförderung gemäß Unterabschnitt 1.1.3.6 ADR.",
+            "",
             "UN 1978 - PROPAN (Kategorie 2): 44 kg/l (132 Punkte)",
-            text);
-
-        Assert.Contains(
-            "Beförderungskategorie 2: 44 kg/l (132 Punkte)",
-            text);
-
-        Assert.Contains(
+            "",
             "Gesamtsumme: 132 Punkte (≤ 1000).",
-            text);
+            "");
+
+        Assert.Equal(expected, text);
     }
 }
