@@ -1,744 +1,81 @@
-# ADR Gefahrgutpunkte-Rechner
+# Gefahrgutrechner
 
-Eine C#/.NET-10-Anwendung zur Berechnung von Gefahrgutpunkten nach **ADR 1.1.3.6**.
+Der Gefahrgutrechner ist eine Windows-Anwendung zur Berechnung von Gefahrgutpunkten nach ADR 1.1.3.6. Du suchst Gefahrgüter nach UN-Nummer oder Bezeichnung, stellst eine Ladung zusammen und siehst die Punkte je Position, je Beförderungskategorie und für die gesamte Ladung. Die mitgelieferten BAM-Daten ermöglichen den ersten Start und die Berechnung ohne Internetverbindung.
 
-Die Anwendung ermöglicht die Suche nach Gefahrgütern anhand von **UN-Nummer** oder **Bezeichnung**, die Zusammenstellung einer Ladung aus mehreren Gefahrgütern und die automatische Berechnung der jeweiligen Gefahrgutpunkte.
+![Hauptfenster des Gefahrgutrechners mit den Suchergebnissen für UN 1202 und einer Ladung aus Aceton und Dieselkraftstoff mit insgesamt 460 Punkten](docs/images/gefahrgutrechner.png)
 
-Die Gefahrgut-Stammdaten werden aus den Daten der **Bundesanstalt für Materialforschung und -prüfung (BAM)** übernommen und lokal in einer **SQLite-Datenbank** gespeichert.
+> [!IMPORTANT]
+> Die Anwendung ist eine Rechenhilfe in Entwicklung. Prüfe vor dem Einsatz die Stoffvariante, die maßgebliche Einheit, den Datenstand und die geltenden ADR-Vorschriften. Die Punktzahl allein bestätigt keine Freistellung. Der kopierte Text ersetzt kein vollständiges Beförderungspapier.
 
-Der Datenzugriff erfolgt über **Entity Framework Core**.
+## Erste Schritte
 
----
+- **Mit Programmpaket** benötigst du Windows und die [.NET Desktop Runtime 10](https://dotnet.microsoft.com/de-de/download/dotnet/10.0). Entpacke das gesamte Paket in einen beschreibbaren Ordner und starte `GefahrgutRechner.exe`. Der Unterordner `DataImport` muss neben der EXE bleiben.
+- **Mit Quellcode** folgst du der [Anleitung zum Bauen und Starten](#aus-dem-quellcode-starten).
 
-## Projektziel
+## Ladung zusammenstellen
 
-Ziel des Projekts ist eine übersichtliche Anwendung zur Unterstützung bei der Berechnung der sogenannten **1000-Punkte-Regel** nach ADR 1.1.3.6.
+1. Suche nach einer UN-Nummer (`1202` oder `UN 1202`) oder nach einem Teil der Bezeichnung (`Aceton`). Starte die Suche mit **Enter** oder **Suchen**.
+2. Wähle die passende Zeile. Vergleiche bei mehreren Treffern die laufende Nummer, die Spezifikation, den Klassifizierungscode und die Verpackungsgruppe.
+3. Gib die Anzahl der Verpackungen und die Menge **je Verpackung** ein. Bestätige mit **Enter** oder **Zur Ladung hinzufügen**.
+4. Zum Ändern wählst du unten die Ladungsposition aus, passt die Werte an und bestätigst mit **Enter** oder **Position bearbeiten**. Mit **Markierte Position entfernen** löschst du die Auswahl aus der Ladung.
+5. Mit **Text kopieren** übernimmst du die UN-Zeilen und die Gesamtsumme in die Zwischenablage. Die Anwendung meldet, ob das Kopieren gelungen ist.
 
-Der Benutzer soll:
+Jedes Eingabefeld erlaubt bis zu zehn Zeichen. Verwende für Mengen ein Dezimalkomma, etwa `12,5`, und keine Tausendertrennzeichen. Bei der Namenssuche kann die Großschreibung von Umlauten einen Unterschied machen. Versuche bei fehlenden Treffern etwa `GASÖL` oder die UN-Nummer.
 
-* Gefahrgüter nach UN-Nummer suchen können
-* Gefahrgüter nach ihrer Bezeichnung suchen können
-* mehrere Gefahrgüter zu einer Ladung hinzufügen können
-* Anzahl der Verpackungen erfassen können
-* Menge je Verpackung erfassen können
-* die berechnete Gesamtmenge sehen
-* die Gefahrgutpunkte jeder einzelnen Position sehen
-* die Punktesumme je Beförderungskategorie sehen
-* die Gesamtpunktzahl der Ladung sehen
+## Beispiel aus dem Screenshot
 
----
+Der Rechner multipliziert die Anzahl der Verpackungen mit der Menge je Verpackung und dem Faktor aus dem ausgewählten BAM-Datensatz.
 
-## Technologie-Stack
+| UN-Nummer und Bezeichnung | Kategorie | Verpackungen | Menge je Verpackung | Faktor | Punkte |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1090 · Aceton | 2 | 4 | 25 l | 3 | 300 |
+| 1202 · Dieselkraftstoff | 3 | 8 | 20 l | 1 | 160 |
+| **Gesamtsumme** | | | | | **460** |
 
-* **C#**
-* **.NET 10**
-* **Entity Framework Core**
-* **SQLite**
-* BAM Gefahrgutdaten
-* Git / GitHub
+Bei mehr als 1.000 Punkten zeigt das Fenster eine rote Warnung. Einträge der Beförderungskategorie 0 und Datensätze ohne Multiplikator lassen sich nicht zur Ladung hinzufügen.
 
-Geplante EF-Core-Pakete:
+**Hinweise zum Ladungstext**
 
-```text
-Microsoft.EntityFrameworkCore
-Microsoft.EntityFrameworkCore.Sqlite
-Microsoft.EntityFrameworkCore.Design
-```
+Die Ausgabe fasst Positionen mit gleicher UN-Nummer, Bezeichnung und Beförderungskategorie zusammen. Dabei können verschiedene Varianten in einer Zeile erscheinen. Die Einheit wird pauschal als `kg/l` ausgegeben. Der einleitende Satz zur Beförderung nach ADR 1.1.3.6 bleibt auch bei überschrittener Punktegrenze erhalten. Prüfe den Text vor der Weiterverwendung.
 
----
+## Datenstand und Aktualisierung
 
-## Grundlegender Programmablauf
+Die mitgelieferte [ADR-Tabelle 2025](GefahrgutRechnerApp/GefahrgutRechner/DataImport/ADR25_csv.txt) enthält **3.374 Datensätze**. Beim ersten Start legt die Anwendung die SQLite-Datei `gefahrgut.db` im aktuellen Arbeitsverzeichnis an. Sie speichert dort die Stammdaten und die Importinformationen. Die zusammengestellte Ladung geht beim Schließen verloren.
 
-```text
-Anwendung starten
-       │
-       ▼
-SQLite-Datenbank laden
-       │
-       ▼
-Gefahrgut suchen
-       │
-       ├── UN-Nummer
-       │
-       └── Bezeichnung
-       │
-       ▼
-Gefahrgut auswählen
-       │
-       ▼
-Verpackungsdaten eingeben
-       │
-       ├── Anzahl Verpackungen
-       └── Menge je Verpackung
-       │
-       ▼
-Gesamtmenge berechnen
-       │
-       ▼
-Gefahrgutpunkte berechnen
-       │
-       ▼
-Position zur Ladung hinzufügen
-       │
-       ▼
-Weitere Gefahrgüter hinzufügen
-       │
-       ▼
-Gesamtbewertung der Ladung
-```
+- **Datenstand prüfen.** Oben rechts stehen ADR-Ausgabe und Datensatzanzahl. Wenn du den Mauszeiger darüber hältst, siehst du Importzeit und lokal berechneten SHA-256-Wert der CSV-Datei.
+- **Update abrufen.** Mit **BAM-Updates prüfen** lädst du das ADR-Archiv direkt von der BAM. Dabei werden keine Suchbegriffe oder Ladungsdaten gesendet. Die Anwendung vergleicht Ausgabe und CSV-Prüfsumme mit dem lokalen Bestand.
+- **Update übernehmen.** Bei leerer Ladung kannst du einen geänderten Datenstand nach Bestätigung installieren. Ausgaben für zukünftige Jahre lassen sich erst ab dem 1. Januar des Ausgabejahres übernehmen. Starte die Suche nach dem Import erneut.
 
----
+## Aus dem Quellcode starten
 
-# Funktionen
-
-## Gefahrgutsuche
-
-Die Gefahrgut-Stammdaten befinden sich lokal in SQLite.
-
-Der Benutzer kann die Daten auf zwei Arten durchsuchen.
-
-### Suche nach UN-Nummer
-
-Beispiele:
-
-```text
-1230
-```
-
-oder:
-
-```text
-UN 1230
-```
-
-Die Anwendung normalisiert die Eingabe und sucht nach der entsprechenden UN-Nummer.
-
-### Suche nach Bezeichnung
-
-Beispiele:
-
-```text
-Methanol
-Propan
-Aceton
-```
-
-Auch Teilbegriffe sollen unterstützt werden.
-
-Eine Suche nach:
-
-```text
-propan
-```
-
-kann somit mehrere passende Gefahrgüter liefern.
-
----
-
-# BAM-Gefahrgutdaten
-
-Als Stammdatenquelle dient die Gefahrgutdatenbank der:
-
-**Bundesanstalt für Materialforschung und -prüfung (BAM)**
-
-Die BAM stellt ADR-Gefahrgutdaten unter anderem als CSV- und Excel-Datensätze zur Verfügung.
-
-Für diese Anwendung sollen nur die Informationen übernommen werden, die für Suche, Darstellung und Berechnung benötigt werden.
-
-Voraussichtlich relevante Daten:
-
-| Feld               | Bedeutung                       |
-| ------------------ | ------------------------------- |
-| UNNumber           | UN-Nummer                       |
-| Name               | offizielle Gefahrgutbezeichnung |
-| Class              | Gefahrgutklasse                 |
-| ClassificationCode | Klassifizierungscode            |
-| PackingGroup       | Verpackungsgruppe               |
-| TransportCategory  | Beförderungskategorie           |
-| AdrLimit           | Mengengrenze nach ADR 1.1.3.6   |
-| CalculationFactor  | Faktor für die Punkteberechnung |
-| QuantityType       | Art der maßgeblichen Menge      |
-| QuantityUnit       | kg oder Liter                   |
-| AdrVersion         | zugrunde liegende ADR-Version   |
-
----
-
-# Datenbank
-
-Die Gefahrgutdaten werden in einer lokalen SQLite-Datenbank gespeichert.
-
-```text
-Data/
-└── adr.db
-```
-
-Der Zugriff erfolgt vollständig über **Entity Framework Core**.
-
-Die Anwendung soll die ursprünglichen BAM-Dateien deshalb nicht bei jedem Programmstart erneut verarbeiten müssen.
-
----
-
-## Entity Framework Core
-
-Eine zentrale Klasse übernimmt den Datenbankzugriff:
-
-```text
-AdrDbContext
-```
-
-Der `DbContext` verwaltet unter anderem folgende Entitäten:
-
-```text
-DangerousGood
-Cargo
-CargoItem
-```
-
-Ein mögliches Grundmodell:
-
-```text
-AdrDbContext
-│
-├── DangerousGoods
-├── Cargos
-└── CargoItems
-```
-
----
-
-# Datenmodell
-
-## DangerousGood
-
-Repräsentiert einen Gefahrgutdatensatz aus den BAM-Daten.
-
-Mögliche Eigenschaften:
-
-```csharp
-public class DangerousGood
-{
-    public int Id { get; set; }
-
-    public string UNNumber { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-
-    public string? Class { get; set; }
-    public string? ClassificationCode { get; set; }
-    public string? PackingGroup { get; set; }
-
-    public int? TransportCategory { get; set; }
-
-    public decimal? AdrLimit { get; set; }
-    public decimal? CalculationFactor { get; set; }
-
-    public string? QuantityType { get; set; }
-    public string? QuantityUnit { get; set; }
-
-    public string AdrVersion { get; set; } = string.Empty;
-}
-```
-
----
-
-## Cargo
-
-Repräsentiert eine zusammengestellte Ladung.
-
-```csharp
-public class Cargo
-{
-    public int Id { get; set; }
-
-    public DateTime CreatedAt { get; set; }
-
-    public ICollection<CargoItem> Items { get; set; }
-        = new List<CargoItem>();
-}
-```
-
----
-
-## CargoItem
-
-Eine einzelne Position innerhalb einer Ladung.
-
-```csharp
-public class CargoItem
-{
-    public int Id { get; set; }
-
-    public int CargoId { get; set; }
-    public Cargo Cargo { get; set; } = null!;
-
-    public int DangerousGoodId { get; set; }
-    public DangerousGood DangerousGood { get; set; } = null!;
-
-    public int PackageCount { get; set; }
-
-    public decimal QuantityPerPackage { get; set; }
-
-    public decimal TotalQuantity { get; set; }
-
-    public decimal Points { get; set; }
-}
-```
-
----
-
-# Mengenberechnung
-
-Der Benutzer gibt ein:
-
-```text
-Anzahl Verpackungen
-×
-Menge je Verpackung
-```
-
-Beispiel:
-
-```text
-Anzahl Verpackungen:    5
-Menge je Verpackung:   20 kg
-```
-
-Die Anwendung berechnet:
-
-```text
-5 × 20 kg = 100 kg
-```
-
-Diese Gesamtmenge bildet anschließend die Grundlage für die ADR-Punkteberechnung.
-
----
-
-## Mengeneinheiten
-
-Die für ADR 1.1.3.6 maßgebliche Menge hängt vom jeweiligen Gefahrgut ab.
-
-Deshalb sollte die Anwendung die Einheit nicht beliebig vom Benutzer auswählen lassen.
-
-Je nach Gefahrgut kann beispielsweise maßgeblich sein:
-
-| Gefahrgutart          | relevante Menge             |
-| --------------------- | --------------------------- |
-| feste Stoffe          | Nettomasse in kg            |
-| flüssige Stoffe       | Liter                       |
-| verflüssigte Gase     | Nettomasse in kg            |
-| verdichtete Gase      | Wasserfassungsraum in Liter |
-| bestimmte Gegenstände | Bruttomasse in kg           |
-
-Die erforderliche Mengeneinheit soll deshalb möglichst aus den Stammdaten abgeleitet und in der Benutzeroberfläche vorgegeben werden.
-
----
-
-# Gefahrgutpunkte
-
-Eine Ladungsposition kann beispielsweise folgendermaßen aussehen:
-
-```text
-UN-Nummer:             UN 1230
-Bezeichnung:           METHANOL
-Beförderungskategorie: 2
-
-Anzahl Verpackungen:   4
-Menge je Verpackung:   25 L
-
-Gesamtmenge:           100 L
-Faktor:                3
-
-Gefahrgutpunkte:       300
-```
-
-Berechnung:
-
-```text
-100 × 3 = 300 Punkte
-```
-
----
-
-# Beförderungskategorien
-
-Für ADR 1.1.3.6 werden unterschiedliche Beförderungskategorien berücksichtigt.
-
-Typische Faktoren:
-
-|     Beförderungskategorie |     Faktor |
-| ------------------------: | ---------: |
-|                         0 | Sonderfall |
-|                         1 |         50 |
-| 1 – bestimmte Gefahrgüter |         20 |
-|                         2 |          3 |
-|                         3 |          1 |
-|                         4 |          0 |
-
-Der Faktor sollte nicht ausschließlich aus der Kategorie berechnet werden.
-
-Insbesondere innerhalb der Beförderungskategorie 1 existieren unterschiedliche Regelungen.
-
-Der für ein Gefahrgut anzuwendende Wert sollte deshalb bereits eindeutig aus den ADR-/BAM-Stammdaten hervorgehen.
-
----
-
-# Mehrere Gefahrgüter
-
-Zu einer Ladung können mehrere Positionen hinzugefügt werden.
-
-Beispiel:
-
-| UN      | Gefahrgut   | Kategorie |  Menge | Faktor | Punkte |
-| ------- | ----------- | --------: | -----: | -----: | -----: |
-| UN 1230 | Methanol    |         2 |  100 L |      3 |    300 |
-| UN xxxx | Gefahrgut B |         3 | 250 kg |      1 |    250 |
-| UN xxxx | Gefahrgut C |         1 |   5 kg |     50 |    250 |
-
----
-
-## Zusammenfassung
-
-Die Anwendung fasst die Punkte zusätzlich nach Beförderungskategorien zusammen.
-
-```text
-Kategorie 1:    250 Punkte
-Kategorie 2:    300 Punkte
-Kategorie 3:    250 Punkte
---------------------------
-Gesamt:         800 Punkte
-```
-
----
-
-# Geplante Benutzeroberfläche
-
-Eine mögliche Darstellung:
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ Gefahrgut suchen                                             │
-│                                                              │
-│ UN / Bezeichnung: [ Methanol                     ] [Suchen]   │
-└──────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────┐
-│ Ausgewähltes Gefahrgut                                       │
-│                                                              │
-│ UN 1230 - METHANOL                                           │
-│ Klasse: 3                                                    │
-│ Beförderungskategorie: 2                                     │
-│                                                              │
-│ Anzahl Verpackungen: [ 4  ]                                  │
-│ Menge je Verpackung: [ 25 ] L                                │
-│                                                              │
-│                             [Zur Ladung hinzufügen]           │
-└──────────────────────────────────────────────────────────────┘
-```
-
-Ladungsübersicht:
-
-```text
-┌─────────┬──────────────┬─────┬────────┬────────┬───────────┐
-│ UN      │ Gefahrgut    │ Kat │ Menge  │ Faktor │ Punkte    │
-├─────────┼──────────────┼─────┼────────┼────────┼───────────┤
-│ UN 1230 │ Methanol     │  2  │ 100 L  │   3    │       300 │
-│ UN .... │ Gefahrgut B  │  3  │ 400 kg │   1    │       400 │
-└─────────┴──────────────┴─────┴────────┴────────┴───────────┘
-
-Kategorie 1:      0 Punkte
-Kategorie 2:    300 Punkte
-Kategorie 3:    400 Punkte
-
-Gesamt:         700 Punkte
-```
-
----
-
-# Geplante Architektur
-
-Eine mögliche Projektstruktur:
-
-```text
-AdrCalculator/
-│
-├── Data/
-│   ├── AdrDbContext.cs
-│   ├── Configurations/
-│   └── Migrations/
-│
-├── Models/
-│   ├── DangerousGood.cs
-│   ├── Cargo.cs
-│   └── CargoItem.cs
-│
-├── Services/
-│   ├── DangerousGoodsService.cs
-│   └── AdrCalculationService.cs
-│
-├── Import/
-│   └── BamDataImporter.cs
-│
-├── DataFiles/
-│   └── adr.db
-│
-└── Program.cs
-```
-
----
-
-# Verantwortlichkeiten
-
-## AdrDbContext
-
-Verantwortlich für:
-
-* SQLite-Verbindung
-* EF-Core-Konfiguration
-* Tabellen
-* Beziehungen
-* Indizes
-* Migrationen
-
----
-
-## DangerousGoodsService
-
-Verantwortlich für:
-
-* Suche nach UN-Nummer
-* Suche nach Bezeichnung
-* Abruf einzelner Gefahrgutdatensätze
-
-Beispiel:
-
-```csharp
-Task<DangerousGood?> FindByUNNumberAsync(string unNumber);
-
-Task<List<DangerousGood>> SearchByNameAsync(string searchTerm);
-```
-
----
-
-## AdrCalculationService
-
-Verantwortlich für die Berechnungslogik.
-
-Beispielsweise:
-
-```csharp
-decimal CalculateTotalQuantity(
-    int packageCount,
-    decimal quantityPerPackage);
-
-decimal CalculatePoints(
-    decimal quantity,
-    decimal factor);
-```
-
-Zusätzlich:
-
-```text
-Punkte je Beförderungskategorie
-Gesamtpunktzahl
-```
-
-Die Berechnungslogik bleibt damit von EF Core und der Benutzeroberfläche unabhängig.
-
----
-
-# BAM-Datenimport
-
-Das Hauptfenster zeigt die aktive ADR-Ausgabe und die Zahl der Datensätze an. Der Tooltip enthält den Importzeitpunkt in UTC und die lokal berechnete SHA-256-Prüfsumme der Tabelle.
-
-## Aktualisierung über die BAM
-
-1. **BAM-Updates prüfen** lädt das [ADR-Archiv im UN-Nummern-System](https://tes.bam.de/fileadmin/TES/DE/Downloads/dgg-daten-adr-un.zip) über HTTPS. Es werden keine Suchbegriffe oder Ladungsdaten übertragen.
-2. Die Anwendung liest die tabulatorgetrennte Tabelle direkt aus dem ZIP und vergleicht ADR-Jahr und SHA-256 der CSV mit dem installierten Stand. Eine neue ZIP-Verpackung allein löst kein Update aus. Die Prüfsumme dient dem lokalen Vergleich. Auf der [Downloadseite der BAM](https://tes.bam.de/datenbank-gefahrgut/produkte/gefahrgutdatenservice) war am 15.12.2026 keine separate kryptografische Prüfsumme angegeben.
-3. Ein geänderter Stand kann bei leerer Ladung nach Bestätigung übernommen werden. Eine künftige ADR-Ausgabe wird bis zum 1. Januar ihres Ausgabejahres nur angezeigt. Danach erneut prüfen. Die BAM nennt für [Version 16.0](https://tes.bam.de/datenbank-gefahrgut/aktuelles) den 01.01.2027.
-4. Die Anwendung prüft unter anderem Spalten, UN-Nummern, laufende Nummern und die Plausibilität des Umfangs. Sie speichert Stammdaten und Importinformationen in einer SQLite-Transaktion. Nach erfolgreicher Übernahme die Suche erneut starten. Für Positionen ohne Multiplikator bleibt die Berechnung gesperrt.
-
-## Start ohne Internet
-
-Beim Start prüft die Anwendung nur das lokale Verzeichnis `DataImport`. Sie berücksichtigt die jüngste bereits anwendbare Datei im Format `ADRJJ_csv.txt`, etwa `ADR25_csv.txt`. Bei der ersten Migration ohne Importinformationen wird der Bestand aus der mitgelieferten Tabelle neu aufgebaut. Geänderte Dateien oder eine abweichende Datensatzanzahl lösen einen erneuten Import aus. Eine ältere oder gleichjährige mitgelieferte Ausgabe überschreibt kein installiertes Online-Update.
-
----
-
-# Datenbankindizes
-
-Für die Suche sind insbesondere Indizes auf folgenden Spalten sinnvoll:
-
-```text
-UNNumber
-Name
-```
-
-Die UN-Nummer sollte aufgrund der häufigen Suche entsprechend indiziert werden.
-
-Bei steigenden Anforderungen an die Namenssuche kann später zusätzlich SQLite **FTS5** geprüft werden.
-
-Für den zunächst relativ kleinen ADR-Datensatz ist eine normale indexgestützte Suche ausreichend.
-
----
-
-# Datenvalidierung
-
-Vor einer Berechnung müssen Benutzereingaben validiert werden.
-
-Unter anderem:
-
-* Gefahrgut muss ausgewählt sein
-* Anzahl Verpackungen muss größer als 0 sein
-* Menge je Verpackung muss größer als 0 sein
-* nur gültige numerische Eingaben
-* gültige Mengeneinheit
-* gültiger Berechnungsfaktor
-* gültige ADR-Stammdaten
-
-Fehlerhafte oder unvollständige Daten dürfen nicht in die Berechnung übernommen werden.
-
----
-
-# Sonderfälle
-
-Eine produktive Implementierung muss insbesondere ADR-Sonderfälle berücksichtigen.
-
-Dazu gehören unter anderem:
-
-* Beförderungskategorie 0
-* Beförderungskategorie 4
-* Faktor 20 innerhalb der Kategorie 1
-* unterschiedliche Definitionen der relevanten Menge
-* Gegenstände
-* Gase
-* ungereinigte leere Verpackungen
-* Stoffe mit besonderen Beförderungsbedingungen
-* Freistellungen außerhalb von ADR 1.1.3.6
-
-Diese Fälle müssen vor einer produktiven Nutzung fachlich geprüft werden.
-
----
-
-# Entwicklungsphasen
-
-## Phase 1 – Datenmodell
-
-* BAM-Daten analysieren
-* benötigte Felder bestimmen
-* EF-Core-Entitäten erstellen
-* `AdrDbContext` erstellen
-* SQLite-Schema festlegen
-* Indizes definieren
-
-## Phase 2 – BAM-Import
-
-* CSV-/Excel-Struktur analysieren
-* Importer implementieren
-* Daten normalisieren
-* Daten validieren
-* BAM-Daten in SQLite importieren
-
-## Phase 3 – Gefahrgutsuche
-
-* Suche nach UN-Nummer
-* Suche nach Gefahrgutbezeichnung
-* Suchergebnisse anzeigen
-* Gefahrgut auswählen
-
-## Phase 4 – Berechnungslogik
-
-* Verpackungsanzahl erfassen
-* Menge je Verpackung erfassen
-* Gesamtmenge berechnen
-* Faktor anwenden
-* Gefahrgutpunkte berechnen
-
-## Phase 5 – Ladungsverwaltung
-
-* Gefahrgut hinzufügen
-* Gefahrgut entfernen
-* Position bearbeiten
-* mehrere Gefahrgüter verwalten
-* Punkte je Kategorie summieren
-* Gesamtpunktzahl berechnen
-
-## Phase 6 – Benutzeroberfläche
-
-* Suchmaske
-* Ergebnisliste
-* Mengeneingabe
-* Ladungsübersicht
-* Kategorienübersicht
-* Gesamtpunktzahl
-
-## Phase 7 – Tests
-
-Unter Windows mit dem .NET-10-SDK lässt sich die komplette Testsuite direkt nach dem Klonen aus dem Stammverzeichnis starten.
+Du benötigst Windows, das [.NET 10 SDK](https://dotnet.microsoft.com/de-de/download/dotnet/10.0) und für den folgenden Klonbefehl Git. Führe die Befehle in PowerShell aus.
 
 ```powershell
-dotnet test GefahrgutRechnerApp/GefahrgutRechnerApp.slnx
+git clone https://github.com/kai-schroeder/GefahrgutRechner.git
+Set-Location GefahrgutRechner
+dotnet restore GefahrgutRechnerApp/GefahrgutRechnerApp.slnx
+dotnet run --project GefahrgutRechnerApp/GefahrgutRechner/GefahrgutRechner.csproj
 ```
 
-Der Integrationstest verwendet die versionierte Datei [ADR25_csv.txt](GefahrgutRechnerApp/GefahrgutRechner/DataImport/ADR25_csv.txt). Beim Build kopiert das Anwendungsprojekt die Tabelle über die Projektreferenz in das Verzeichnis `DataImport` der Testausgabe. Die Update-Tests erzeugen die benötigten ZIP-Archive im Arbeitsspeicher. Ein manueller BAM-Download oder ein lokaler Ordner `Tests/TestData` ist dafür nicht erforderlich.
+Die [Solution](GefahrgutRechnerApp/GefahrgutRechnerApp.slnx) enthält die WPF-Anwendung und die [xUnit-Tests](GefahrgutRechnerApp/Tests). Die Anwendung nutzt Entity Framework Core mit SQLite für die lokale Datenbank und CsvHelper für den BAM-Import. Der erste Start führt die Datenbankmigrationen automatisch aus.
 
----
+### Tests und Release-Build
 
-# Geplante Weiterentwicklungen
+Führe nach dem Wiederherstellen der Pakete im Stammverzeichnis des Repositorys diese Befehle aus.
 
-Mögliche spätere Funktionen:
+```powershell
+dotnet test GefahrgutRechnerApp/GefahrgutRechnerApp.slnx -c Release --no-restore
+dotnet publish GefahrgutRechnerApp/GefahrgutRechner/GefahrgutRechner.csproj -c Release --self-contained false --no-restore -o artifacts/GefahrgutRechner
+```
 
-* Speichern und Laden von Ladungen
-* Export als PDF
-* Druckansicht
-* CSV-Export
-* ADR-Versionen verwalten
-* automatisches Update der BAM-Stammdaten
-* erweiterte Volltextsuche
-* Favoriten
-* Verlauf häufig verwendeter Gefahrgüter
-* Kennzeichnung einer Überschreitung der 1000-Punkte-Grenze
-* detaillierte ADR-Hinweise
+Die Tests prüfen unter anderem Berechnung, Eingabevalidierung, Fensterlayout, Ladungstext und Datenimport. Sie verwenden die mitgelieferte Tabelle und lokal erzeugte Testarchive. Ein Zugriff auf den BAM-Server ist dafür nicht erforderlich.
 
----
+Der Ordner `artifacts/GefahrgutRechner` enthält die Anwendung einschließlich der Daten und Lizenzhinweise. Gib den vollständigen Ordner weiter. Die .NET Desktop Runtime ist separat zu installieren.
 
-# Projektstatus
+## Lizenz und Datenquelle
 
-> **Frühe Entwicklungsphase**
-
-Aktuell befinden sich Datenmodell, Datenimport und Berechnungslogik in der Planungsphase.
-
-Die fachliche ADR-Logik wird vor der Implementierung anhand der zugrunde liegenden ADR- und BAM-Daten geprüft.
-
----
-
-# Datenquelle
+Der Quellcode steht unter der [MIT-Lizenz](LICENSE). © 2026 Kai Schroeder. Die Lizenzhinweise der mitgelieferten Bibliotheken stehen in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 Quelle: Bundesanstalt für Materialforschung und -prüfung (BAM) – Datenbank GEFAHRGUT - URL: [tes.bam.de/datenbank-gefahrgut](https://tes.bam.de/datenbank-gefahrgut)
 
-[ADR-Datensatz im UN-Nummern-System](https://tes.bam.de/fileadmin/TES/DE/Downloads/dgg-daten-adr-un.zip) unter der [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Für die Anwendung wird eine Auswahl der Spalten aufbereitet und in SQLite gespeichert. Es gelten die [Nutzungshinweise der BAM](https://tes.bam.de/datenbank-gefahrgut/rechtliche-hinweise).
-
----
-
-# Haftungsausschluss
-
-Diese Software befindet sich in Entwicklung und ist zunächst als Lern- und Unterstützungsanwendung vorgesehen.
-
-Die Berechnung der Gefahrgutpunkte ersetzt keine fachkundige Prüfung der jeweils geltenden Vorschriften des ADR.
-
-Eine Punktzahl von höchstens 1000 bedeutet insbesondere nicht automatisch, dass sämtliche Anforderungen des ADR entfallen.
-
-Vor einem produktiven Einsatz müssen:
-
-* Berechnungslogik
-* Gefahrgut-Stammdaten
-* Sonderregelungen
-* verwendete ADR-Version
-
-fachlich geprüft und validiert werden.
-
----
-
-## Lizenz
-
-Die Lizenzierung des Quellcodes wird vor der ersten öffentlichen Veröffentlichung festgelegt.
-
-Für die eingebundenen BAM-Daten gelten zusätzlich die jeweiligen Nutzungsbedingungen und Quellenangaben der BAM.
-
+Für den [ADR-Datensatz im UN-Nummern-System](https://tes.bam.de/fileadmin/TES/DE/Downloads/dgg-daten-adr-un.zip) gilt die [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0). Die Anwendung übernimmt ausgewählte Spalten und bereitet sie für SQLite auf. Weitere Angaben zur Bearbeitung und zu den Nutzungsbedingungen stehen in [BAM-DATEN.md](BAM-DATEN.md).

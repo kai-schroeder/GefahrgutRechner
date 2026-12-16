@@ -430,6 +430,7 @@ FodyWeavers.xsd
 
 # Local db-Files
 *.db
+*.db-journal
 *.db-shm
 *.db-wal
 **/Tests/TestData/*.zip

@@ -7,6 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Assets\Gefahrgutrechner.ico</ApplicationIcon>
+    <Authors>Kai Schroeder</Authors>
+    <Copyright>Copyright (c) 2026 Kai Schroeder</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/kai-schroeder/GefahrgutRechner</RepositoryUrl>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +23,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\LICENSE;..\..\BAM-DATEN.md;..\..\THIRD-PARTY-NOTICES.txt"
+          Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
     <Content Include="DataImport\ADR??_csv.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
