@@ -6,7 +6,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\Gefahrgutrechner.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Gefahrgutrechner-Logo.png" />
+    <Resource Include="Assets\Gefahrgutrechner.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="DataImport\ADR??_csv.txt" />

@@ -8,7 +8,8 @@
         mc:Ignorable="d"
         Language="de-DE"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=False}"
-        Title="GefahrgutRechner"
+        Title="Gefahrgutrechner"
+        Icon="Assets/Gefahrgutrechner.ico"
         DataObject.Pasting="Input_Pasting"
         Height="750"
         Width="1100">
@@ -47,9 +48,16 @@
             </Grid.RowDefinitions>
 
             <!-- Suche -->
-            <StackPanel Grid.Row="0">
+            <DockPanel Grid.Row="0">
+                <Image DockPanel.Dock="Left" Width="72" Height="72" Margin="0,0,14,0"
+                       AutomationProperties.Name="Gefahrgutrechner"
+                       RenderOptions.BitmapScalingMode="HighQuality">
+                    <Image.Source>
+                        <BitmapImage UriSource="Assets/Gefahrgutrechner-Logo.png" DecodePixelWidth="216"/>
+                    </Image.Source>
+                </Image>
 
-                <DockPanel Margin="0,0,0,8">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                     <Button DockPanel.Dock="Right" x:Name="CheckBamButton"
                             Content="BAM-Updates prüfen" Click="CheckBam_Click" Padding="12,4"
                             ToolTip="ADR-Tabelle von tes.bam.de herunterladen und mit dem lokalen Stand vergleichen"/>
@@ -76,7 +84,7 @@
 
                 </DockPanel>
 
-            </StackPanel>
+            </DockPanel>
 
             <!-- Suchergebnisse -->
             <DataGrid Grid.Row="2" x:Name="SearchResultsGrid"
