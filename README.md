@@ -1,5 +1,9 @@
 # Gefahrgutrechner
 
+[![Gefahrgutrechner für Windows x64 herunterladen (ZIP)](docs/images/download-windows.svg)](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.1/GefahrgutRechner-win-x64.zip)
+
+[Beta v1.0.0-beta.1 und Versionshinweise](https://github.com/kai-schroeder/GefahrgutRechner/releases/tag/v1.0.0-beta.1) · [SHA-256-Prüfsumme](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.1/GefahrgutRechner-win-x64.zip.sha256) · [Alle Versionen](https://github.com/kai-schroeder/GefahrgutRechner/releases)
+
 Der Gefahrgutrechner ist eine Windows-Anwendung zur Berechnung von Gefahrgutpunkten nach ADR 1.1.3.6. Du suchst Gefahrgüter nach UN-Nummer oder Bezeichnung, stellst eine Ladung zusammen und siehst die Punkte je Position, je Beförderungskategorie und für die gesamte Ladung. Die mitgelieferten BAM-Daten ermöglichen den ersten Start und die Berechnung ohne Internetverbindung.
 
 ![Hauptfenster des Gefahrgutrechners mit den Suchergebnissen für UN 1202 und einer Ladung aus Aceton und Dieselkraftstoff mit insgesamt 460 Punkten](docs/images/gefahrgutrechner.png)
