@@ -1,8 +1,8 @@
 # Gefahrgutrechner
 
-[![Gefahrgutrechner für Windows x64 herunterladen (ZIP)](docs/images/download-windows.svg)](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.1/GefahrgutRechner-win-x64.zip)
+[![Gefahrgutrechner für Windows x64 herunterladen (ZIP)](docs/images/download-windows.svg)](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.2/GefahrgutRechner-1.0.0-beta.2-win-x64.zip)
 
-[Beta v1.0.0-beta.1 und Versionshinweise](https://github.com/kai-schroeder/GefahrgutRechner/releases/tag/v1.0.0-beta.1) · [SHA-256-Prüfsumme](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.1/GefahrgutRechner-win-x64.zip.sha256) · [Alle Versionen](https://github.com/kai-schroeder/GefahrgutRechner/releases)
+[Beta v1.0.0-beta.2 und Versionshinweise](https://github.com/kai-schroeder/GefahrgutRechner/releases/tag/v1.0.0-beta.2) · [SHA-256-Prüfsumme](https://github.com/kai-schroeder/GefahrgutRechner/releases/download/v1.0.0-beta.2/GefahrgutRechner-1.0.0-beta.2-win-x64.zip.sha256) · [Alle Versionen](https://github.com/kai-schroeder/GefahrgutRechner/releases)
 
 Der Gefahrgutrechner ist eine Windows-Anwendung zur Berechnung von Gefahrgutpunkten nach ADR 1.1.3.6. Du suchst Gefahrgüter nach UN-Nummer oder Bezeichnung, stellst eine Ladung zusammen und siehst die Punkte je Position, je Beförderungskategorie und für die gesamte Ladung. Die mitgelieferten BAM-Daten ermöglichen den ersten Start und die Berechnung ohne Internetverbindung.
 
@@ -42,7 +42,7 @@ Bei mehr als 1.000 Punkten zeigt das Fenster eine rote Warnung und deaktiviert *
 
 Die Ausgabe fasst Positionen mit gleicher UN-Nummer, Bezeichnung und Beförderungskategorie zusammen. Dabei können verschiedene Varianten in einer Zeile erscheinen. Die Einheit wird pauschal als `kg/l` ausgegeben. Prüfe den Text vor der Weiterverwendung.
 
-Die veröffentlichte Beta `v1.0.0-beta.1` enthält die Kopiersperre noch nicht. In dieser Version bleibt der einleitende Satz zur Beförderung nach ADR 1.1.3.6 auch bei überschrittener Punktegrenze erhalten.
+Die Kopiersperre ist ab `v1.0.0-beta.2` verfügbar. Bereits kopierte Texte bleiben in der Zwischenablage, wenn du die Ladung anschließend änderst.
 
 ## Datenstand und Aktualisierung
 
