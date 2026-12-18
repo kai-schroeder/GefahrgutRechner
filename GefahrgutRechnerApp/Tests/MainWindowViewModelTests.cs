@@ -1014,6 +1014,47 @@ public class MainWindowViewModelTests
     }
 
     [Fact]
+    public void CopyCargoText_BlocksAboveLimitAndAllowsCopyAgainAfterCorrection()
+    {
+        string? copied = null;
+        var viewModel = CreateViewModel(text => copied = text);
+        var copy = viewModel.CopyCargoTextCommand;
+        viewModel.SelectedDangerousGood = new DangerousGood
+        {
+            UnNumber = "1202",
+            Name = "DIESELKRAFTSTOFF",
+            TransportCategory = 3,
+            CalculationFactor = 1,
+            AdrVersion = "2025"
+        };
+        viewModel.QuantityPerPackage = 1000;
+        viewModel.AddCargoItemCommand.Execute(null);
+        Assert.True(copy.CanExecute(null));
+        copy.Execute(null);
+        Assert.Equal(viewModel.CreateCargoText(), copied);
+
+        var previousText = copied;
+        viewModel.QuantityPerPackage = 0.001m;
+        viewModel.AddCargoItemCommand.Execute(null);
+        Assert.False(copy.CanExecute(null));
+        copy.Execute(null);
+        Assert.Equal(previousText, copied);
+        Assert.Null(viewModel.CopyMessage);
+
+        viewModel.SelectedCargoItem = viewModel.CargoItems[0];
+        viewModel.QuantityPerPackage = 999;
+        viewModel.EditCargoItemCommand.Execute(null);
+        Assert.True(copy.CanExecute(null));
+
+        viewModel.QuantityPerPackage = 1000;
+        viewModel.EditCargoItemCommand.Execute(null);
+        Assert.False(copy.CanExecute(null));
+        viewModel.SelectedCargoItem = viewModel.CargoItems[1];
+        viewModel.RemoveCargoItemCommand.Execute(null);
+        Assert.True(copy.CanExecute(null));
+    }
+
+    [Fact]
     public void CopyCargoTextCommand_WithoutCargoItems_CannotExecute()
     {
         var viewModel = CreateViewModel(); ;

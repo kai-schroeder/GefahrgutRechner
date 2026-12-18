@@ -36,11 +36,13 @@ Der Rechner multipliziert die Anzahl der Verpackungen mit der Menge je Verpackun
 | 1202 · Dieselkraftstoff | 3 | 8 | 20 l | 1 | 160 |
 | **Gesamtsumme** | | | | | **460** |
 
-Bei mehr als 1.000 Punkten zeigt das Fenster eine rote Warnung. Einträge der Beförderungskategorie 0 und Datensätze ohne Multiplikator lassen sich nicht zur Ladung hinzufügen.
+Bei mehr als 1.000 Punkten zeigt das Fenster eine rote Warnung und deaktiviert **Text kopieren**. Sobald die Ladung wieder höchstens 1.000 Punkte hat und mindestens eine Position enthält, kannst du den Text erneut kopieren. Einträge der Beförderungskategorie 0 und Datensätze ohne Multiplikator lassen sich nicht zur Ladung hinzufügen.
 
 **Hinweise zum Ladungstext**
 
-Die Ausgabe fasst Positionen mit gleicher UN-Nummer, Bezeichnung und Beförderungskategorie zusammen. Dabei können verschiedene Varianten in einer Zeile erscheinen. Die Einheit wird pauschal als `kg/l` ausgegeben. Der einleitende Satz zur Beförderung nach ADR 1.1.3.6 bleibt auch bei überschrittener Punktegrenze erhalten. Prüfe den Text vor der Weiterverwendung.
+Die Ausgabe fasst Positionen mit gleicher UN-Nummer, Bezeichnung und Beförderungskategorie zusammen. Dabei können verschiedene Varianten in einer Zeile erscheinen. Die Einheit wird pauschal als `kg/l` ausgegeben. Prüfe den Text vor der Weiterverwendung.
+
+Die veröffentlichte Beta `v1.0.0-beta.1` enthält die Kopiersperre noch nicht. In dieser Version bleibt der einleitende Satz zur Beförderung nach ADR 1.1.3.6 auch bei überschrittener Punktegrenze erhalten.
 
 ## Datenstand und Aktualisierung
 

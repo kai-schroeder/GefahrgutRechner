@@ -237,7 +237,7 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
             PackageCount > 0 &&
             QuantityPerPackage > 0);
 
-        CopyCargoTextCommand = new AsyncRelayCommand(CopyCargoTextAsync, () => CargoItems.Count > 0);
+        CopyCargoTextCommand = new AsyncRelayCommand(CopyCargoTextAsync, CanCopyCargoText);
 
     }
 
@@ -442,9 +442,11 @@ public class MainWindowViewModel : INotifyPropertyChanged, INotifyDataErrorInfo
                                 ? string.Empty
                                 : "Freistellungsgrenze nach ADR 1.1.3.6 überschritten.";
 
+    private bool CanCopyCargoText() => CargoItems.Count > 0 && IsWithinLimit;
+
     private Task CopyCargoTextAsync()
     {
-        if (CargoItems.Count == 0)
+        if (!CanCopyCargoText())
             return Task.CompletedTask;
 
         var text = CreateCargoText();
